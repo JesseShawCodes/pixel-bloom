@@ -36,6 +36,10 @@ interface ControlPanelProps {
   onCustomColorsChange: (colors: string[]) => void;
   enoMode: boolean;
   onEnoModeChange: (enabled: boolean) => void;
+  canArrange: boolean;
+  arrangeMode: boolean;
+  onArrangeModeChange: (enabled: boolean) => void;
+  layoutLocked: boolean;
   loading: boolean;
   error: string | null;
   onGenerate: () => void;
@@ -68,6 +72,10 @@ export default function ControlPanel({
   onCustomColorsChange,
   enoMode,
   onEnoModeChange,
+  canArrange,
+  arrangeMode,
+  onArrangeModeChange,
+  layoutLocked,
   loading,
   error,
   onGenerate,
@@ -221,6 +229,37 @@ export default function ControlPanel({
           onPaletteIdChange={onPaletteIdChange}
           onCustomColorsChange={onCustomColorsChange}
         />
+
+        {canArrange && (
+          <div className="mb-3">
+            <label
+              htmlFor="arrange-mode-toggle"
+              className="flex cursor-pointer items-start gap-2"
+            >
+              <input
+                id="arrange-mode-toggle"
+                type="checkbox"
+                checked={arrangeMode}
+                onChange={(event) => onArrangeModeChange(event.target.checked)}
+                disabled={enoMode}
+                className="mt-1 h-4 w-4 accent-bloom"
+              />
+              <span>
+                <span className="block font-semibold text-bloom-dark dark:text-night-strong">
+                  Arrange mode
+                </span>
+                <span className="block text-xs text-neutral-500 dark:text-night-text">
+                  Drag circles or shapes on the canvas to reposition them.
+                  {enoMode
+                    ? " Turn off Brian Eno Mode to arrange."
+                    : layoutLocked
+                      ? " Regenerate resets layout; param changes are paused until then."
+                      : ""}
+                </span>
+              </span>
+            </label>
+          </div>
+        )}
 
         <div className="mb-3">
           <label

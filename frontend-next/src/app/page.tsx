@@ -7,7 +7,12 @@ import GalleryPanel from "./components/studio/GalleryPanel";
 import ResponsiveCanvas from "./components/studio/ResponsiveCanvas";
 import { useGallery } from "./hooks/useGallery";
 import { useGenerateArt } from "./hooks/useGenerateArt";
-import { captureThumbnail, type GalleryItem } from "@/lib/gallery";
+import { supportsArrangeAlgorithm } from "@/lib/elementInteraction";
+import {
+  captureThumbnail,
+  customLayoutForGallery,
+  type GalleryItem,
+} from "@/lib/gallery";
 import type { GenerationEngine } from "@/lib/generationEngine";
 import { colorsForPalette, type PaletteId } from "@/lib/palettes";
 import type { Algorithm } from "@/types/art";
@@ -32,7 +37,10 @@ export default function Home() {
   const [paletteId, setPaletteId] = useState<PaletteId>("bloom");
   const [customColors, setCustomColors] = useState<string[]>([]);
   const [enoMode, setEnoMode] = useState(false);
+  const [arrangeMode, setArrangeMode] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+
+  const canArrange = supportsArrangeAlgorithm(algorithm);
 
   const { items, saveItem, deleteItem } = useGallery();
 
@@ -52,8 +60,18 @@ export default function Home() {
     return { scale: flowFieldScale };
   }, [algorithm, flowFieldScale]);
 
-  const { artData, loading, error, lastSeed, generate, regenerate } =
-    useGenerateArt({
+  const {
+    artData,
+    loading,
+    error,
+    lastSeed,
+    layoutLocked,
+    generate,
+    regenerate,
+    applyCustomLayout,
+    updateArtData,
+    clearLayoutLock,
+  } = useGenerateArt({
       algorithm,
       width,
       height,
@@ -70,6 +88,10 @@ export default function Home() {
       seed: lastSeed,
     };
   }, [algorithm, lastSeed, exportMetaRef]);
+
+  useEffect(() => {
+    if (!canArrange) setArrangeMode(false);
+  }, [canArrange]);
 
   const handleRegenerate = () => {
     setSeedInput("");
@@ -90,6 +112,7 @@ export default function Home() {
       customColors,
       engine,
       thumbnail: captureThumbnail(canvas),
+      customLayout: customLayoutForGallery(algorithm, artData),
     });
     setSaveMessage("Saved to gallery");
   }, [
@@ -102,6 +125,7 @@ export default function Home() {
     loading,
     numElements,
     paletteId,
+    artData,
     saveItem,
     width,
   ]);
@@ -112,16 +136,31 @@ export default function Home() {
     return () => window.clearTimeout(timer);
   }, [saveMessage]);
 
-  const handleLoadFromGallery = useCallback((item: GalleryItem) => {
-    setAlgorithm(item.algorithm);
-    setWidth(item.width);
-    setHeight(item.height);
-    setNumElements(item.numElements);
-    setSeedInput(String(item.seed));
-    setPaletteId(item.paletteId);
-    setCustomColors(item.customColors);
-    setEngine(item.engine);
-  }, []);
+  const handleLoadFromGallery = useCallback(
+    (item: GalleryItem) => {
+      const hasLayout =
+        item.customLayout &&
+        item.customLayout.length > 0 &&
+        supportsArrangeAlgorithm(item.algorithm);
+
+      if (hasLayout && item.customLayout) {
+        applyCustomLayout(item.customLayout, item.seed);
+      } else {
+        clearLayoutLock();
+      }
+
+      setAlgorithm(item.algorithm);
+      setWidth(item.width);
+      setHeight(item.height);
+      setNumElements(item.numElements);
+      setSeedInput(String(item.seed));
+      setPaletteId(item.paletteId);
+      setCustomColors(item.customColors);
+      setEngine(item.engine);
+      setArrangeMode(Boolean(hasLayout));
+    },
+    [applyCustomLayout, clearLayoutLock],
+  );
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4">
@@ -140,6 +179,8 @@ export default function Home() {
               width={width}
               height={height}
               enoMode={enoMode}
+              arrangeMode={canArrange && arrangeMode}
+              onArtDataChange={canArrange ? updateArtData : undefined}
             />
             {loading && (
               <p className="mt-2 text-xs text-neutral-500 dark:text-night-text">
@@ -182,6 +223,10 @@ export default function Home() {
             onCustomColorsChange={setCustomColors}
             enoMode={enoMode}
             onEnoModeChange={setEnoMode}
+            arrangeMode={arrangeMode}
+            onArrangeModeChange={setArrangeMode}
+            canArrange={canArrange}
+            layoutLocked={layoutLocked}
             loading={loading}
             error={error}
             onGenerate={generate}
