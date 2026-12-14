@@ -8,6 +8,18 @@ const sampleResponse: ArtGenerationResponse = {
   elements: [
     { type: "circle", x: 1, y: 2, radius: 3, color: "#fff", opacity: 1 },
   ],
+  layers: [
+    {
+      id: "circle-group-01",
+      name: "Circle Group 01",
+      visible: true,
+      opacity: 1,
+      elements: [
+        { type: "circle", x: 1, y: 2, radius: 3, color: "#fff", opacity: 1 },
+      ],
+    },
+  ],
+  background_color: "#333333",
 };
 
 describe("generateArtLocal", () => {

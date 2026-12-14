@@ -133,3 +133,45 @@ def test_flow_field_breaks_when_path_leaves_canvas() -> None:
     )
     # Each particle exits on the first step, so we never reach steps * elements.
     assert len(result.elements) < 8 * 40
+
+
+def test_generate_art_returns_named_layers() -> None:
+    result = generate_art(
+        ArtGenerationRequest(
+            algorithm=Algorithm.CIRCLES,
+            width=200,
+            height=200,
+            num_elements=9,
+            seed=3,
+        )
+    )
+
+    assert result.background_color == "#333333"
+    assert len(result.layers) == 3
+    assert [layer.name for layer in result.layers] == [
+        "Circle Group 01",
+        "Circle Group 02",
+        "Circle Group 03",
+    ]
+    flattened = [element for layer in result.layers for element in layer.elements]
+    assert flattened == result.elements
+
+
+def test_each_algorithm_returns_layers() -> None:
+    for algorithm in Algorithm:
+        result = generate_art(
+            ArtGenerationRequest(
+                algorithm=algorithm,
+                width=200,
+                height=200,
+                num_elements=6,
+                seed=5,
+            )
+        )
+        assert result.layers
+        assert all(layer.id and layer.name for layer in result.layers)
+        flattened = [
+            element for layer in result.layers for element in layer.elements
+        ]
+        assert flattened == result.elements
+

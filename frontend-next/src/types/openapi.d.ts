@@ -112,6 +112,35 @@ export interface components {
             height: number;
             /** Elements */
             elements: (components["schemas"]["CircleElement"] | components["schemas"]["LineElement"] | components["schemas"]["PolygonElement"])[];
+            /** Layers */
+            layers?: components["schemas"]["ArtLayer"][];
+            /**
+             * Background Color
+             * @default #333333
+             */
+            background_color: string | null;
+        };
+        /**
+         * ArtLayer
+         * @description A named group of drawable elements for layered export (e.g. PSD).
+         */
+        ArtLayer: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Visible
+             * @default true
+             */
+            visible: boolean;
+            /**
+             * Opacity
+             * @default 1
+             */
+            opacity: number;
+            /** Elements */
+            elements?: (components["schemas"]["CircleElement"] | components["schemas"]["LineElement"] | components["schemas"]["PolygonElement"])[];
         };
         /** CircleElement */
         CircleElement: {
