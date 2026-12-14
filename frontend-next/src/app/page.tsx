@@ -110,9 +110,7 @@ export default function Home() {
     };
   }, [algorithm, lastSeed, exportMetaRef]);
 
-  useEffect(() => {
-    if (!canArrange) setArrangeMode(false);
-  }, [canArrange]);
+  const activeArrangeMode = arrangeMode && canArrange;
 
   const handleRegenerate = () => {
     setSeedInput("");
@@ -200,7 +198,7 @@ export default function Home() {
               width={width}
               height={height}
               enoMode={enoMode}
-              arrangeMode={canArrange && arrangeMode}
+              arrangeMode={activeArrangeMode}
               onArtDataChange={canArrange ? updateArtData : undefined}
             />
             {loading && (
@@ -244,7 +242,7 @@ export default function Home() {
             onCustomColorsChange={setCustomColors}
             enoMode={enoMode}
             onEnoModeChange={setEnoMode}
-            arrangeMode={arrangeMode}
+            arrangeMode={activeArrangeMode}
             onArrangeModeChange={setArrangeMode}
             showArrangeSection={showArrangeSection}
             canArrange={canArrange}

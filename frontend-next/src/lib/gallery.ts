@@ -95,7 +95,8 @@ export function normalizeGalleryItem(
     (!isArrangeAlgorithm(normalized.algorithm) ||
       !isCustomLayout(normalized.customLayout))
   ) {
-    const { customLayout: _, ...withoutLayout } = normalized;
+    const withoutLayout: GalleryItem = { ...normalized };
+    delete withoutLayout.customLayout;
     return withoutLayout;
   }
   return normalized;
