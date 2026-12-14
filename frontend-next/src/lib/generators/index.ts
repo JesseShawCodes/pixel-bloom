@@ -1,8 +1,12 @@
+import {
+  DEFAULT_BACKGROUND_COLOR,
+  flattenLayers,
+} from "@/lib/composition";
 import type {
   Algorithm,
-  ArtElement,
   ArtGenerationRequest,
   ArtGenerationResponse,
+  ArtLayer,
 } from "@/types/art";
 import { generateCircles } from "./circles";
 import { generateFlowField } from "./flowField";
@@ -13,7 +17,7 @@ import { SeededRng, randomSeed } from "./rng";
 type GeneratorFn = (
   request: ArtGenerationRequest,
   rng: SeededRng,
-) => ArtElement[];
+) => ArtLayer[];
 
 const GENERATORS: Record<Algorithm, GeneratorFn> = {
   circles: generateCircles,
@@ -38,13 +42,15 @@ export function generateArtSync(
     throw new Error(`Unknown algorithm: ${String(algorithm)}`);
   }
 
-  const elements = generator(request, new SeededRng(seed));
+  const layers = generator(request, new SeededRng(seed));
   return {
     algorithm,
     seed,
     width,
     height,
-    elements,
+    layers,
+    elements: flattenLayers(layers),
+    background_color: DEFAULT_BACKGROUND_COLOR,
   };
 }
 
