@@ -1,4 +1,5 @@
-import type { ArtElement } from "@/types/art";
+import { DEFAULT_BACKGROUND_COLOR, flattenComposition } from "@/lib/composition";
+import type { ArtElement, GeneratedComposition } from "@/types/art";
 
 function escapeXml(value: string): string {
   return value
@@ -38,13 +39,28 @@ export function artToSvg(
   elements: ArtElement[],
   width: number,
   height: number,
+  backgroundColor: string | null = DEFAULT_BACKGROUND_COLOR,
 ): string {
   const body = elements.map(elementToSvg).join("\n  ");
-  return [
+  const lines = [
     `<?xml version="1.0" encoding="UTF-8"?>`,
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
-    `  <rect width="100%" height="100%" fill="#333333" />`,
-    `  ${body}`,
-    `</svg>`,
-  ].join("\n");
+  ];
+  if (backgroundColor !== null) {
+    lines.push(
+      `  <rect width="100%" height="100%" fill="${escapeXml(backgroundColor)}" />`,
+    );
+  }
+  lines.push(`  ${body}`, `</svg>`);
+  return lines.join("\n");
+}
+
+/** Serialize a layered composition to SVG (flattened; preserves current export look). */
+export function compositionToSvg(composition: GeneratedComposition): string {
+  return artToSvg(
+    flattenComposition(composition),
+    composition.width,
+    composition.height,
+    composition.backgroundColor,
+  );
 }

@@ -1,4 +1,5 @@
-import type { ArtElement, ArtGenerationRequest } from "@/types/art";
+import { partitionGroupsIntoLayers } from "@/lib/composition";
+import type { ArtElement, ArtGenerationRequest, ArtLayer } from "@/types/art";
 import { asFloat, asInt, clamp, pickColor } from "./base";
 import type { SeededRng } from "./rng";
 
@@ -7,7 +8,7 @@ const TAU = Math.PI * 2;
 export function generateParticles(
   request: ArtGenerationRequest,
   rng: SeededRng,
-): ArtElement[] {
+): ArtLayer[] {
   const params = (request.parameters ?? {}) as Record<string, unknown>;
   const trailLength = Math.max(2, asInt(params, "trail_length", 12));
   const particleRadius = Math.max(0.5, asFloat(params, "particle_radius", 2.5));
@@ -16,7 +17,7 @@ export function generateParticles(
   const height = request.height ?? 600;
   const count = request.num_elements ?? 50;
 
-  const elements: ArtElement[] = [];
+  const groups: ArtElement[][] = [];
 
   for (let i = 0; i < count; i += 1) {
     let x = rng.uniform(0, width);
@@ -24,6 +25,7 @@ export function generateParticles(
     let angle = rng.uniform(0, TAU);
     const color = pickColor(rng, params);
     const opacity = rng.uniform(0.45, 1);
+    const particle: ArtElement[] = [];
 
     let prevX = x;
     let prevY = y;
@@ -35,7 +37,7 @@ export function generateParticles(
       y = clamp(y + vy, 0, height);
 
       const fade = 1 - (step / trailLength) * 0.7;
-      elements.push({
+      particle.push({
         type: "line",
         x1: prevX,
         y1: prevY,
@@ -49,7 +51,7 @@ export function generateParticles(
       prevY = y;
     }
 
-    elements.push({
+    particle.push({
       type: "circle",
       x,
       y,
@@ -57,7 +59,11 @@ export function generateParticles(
       color,
       opacity,
     });
+    groups.push(particle);
   }
 
-  return elements;
+  return partitionGroupsIntoLayers(groups, {
+    namePrefix: "Particle Group",
+    idPrefix: "particle-group",
+  });
 }

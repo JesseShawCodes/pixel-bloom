@@ -5,16 +5,20 @@ from collections.abc import Callable
 
 from app.schemas.generation import (
     Algorithm,
-    ArtElement,
     ArtGenerationRequest,
     ArtGenerationResponse,
+    ArtLayer,
 )
 from app.services.generators.circles import generate_circles
 from app.services.generators.flow_field import generate_flow_field
 from app.services.generators.geometric import generate_geometric
+from app.services.generators.layers import (
+    DEFAULT_BACKGROUND_COLOR,
+    flatten_layers,
+)
 from app.services.generators.particles import generate_particles
 
-GeneratorFn = Callable[[ArtGenerationRequest, random.Random], list[ArtElement]]
+GeneratorFn = Callable[[ArtGenerationRequest, random.Random], list[ArtLayer]]
 
 GENERATORS: dict[Algorithm, GeneratorFn] = {
     Algorithm.CIRCLES: generate_circles,
@@ -29,13 +33,15 @@ def generate_art(request: ArtGenerationRequest) -> ArtGenerationResponse:
     seed = request.seed if request.seed is not None else random.randint(0, 2**31 - 1)
     rng = random.Random(seed)
     generator = GENERATORS[request.algorithm]
-    elements = generator(request, rng)
+    layers = generator(request, rng)
     return ArtGenerationResponse(
         algorithm=request.algorithm,
         seed=seed,
         width=request.width,
         height=request.height,
-        elements=elements,
+        layers=layers,
+        elements=flatten_layers(layers),
+        background_color=DEFAULT_BACKGROUND_COLOR,
     )
 
 

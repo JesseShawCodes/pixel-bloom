@@ -25,6 +25,25 @@ const sampleResponse = {
       opacity: 1,
     },
   ],
+  layers: [
+    {
+      id: "circle-group-01",
+      name: "Circle Group 01",
+      visible: true,
+      opacity: 1,
+      elements: [
+        {
+          type: "circle" as const,
+          x: 10,
+          y: 20,
+          radius: 5,
+          color: "#ff507c",
+          opacity: 1,
+        },
+      ],
+    },
+  ],
+  background_color: "#333333",
 };
 
 function mockCanvas2d() {

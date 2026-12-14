@@ -3,7 +3,7 @@ from __future__ import annotations
 import random
 from typing import Protocol
 
-from app.schemas.generation import ArtElement, ArtGenerationRequest
+from app.schemas.generation import ArtGenerationRequest, ArtLayer
 
 
 class ArtGenerator(Protocol):
@@ -13,8 +13,8 @@ class ArtGenerator(Protocol):
         self,
         request: ArtGenerationRequest,
         rng: random.Random,
-    ) -> list[ArtElement]:
-        """Produce drawable elements for the given request."""
+    ) -> list[ArtLayer]:
+        """Produce named layers of drawable elements for the given request."""
         ...
 
 

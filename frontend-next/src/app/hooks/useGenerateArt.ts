@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { generateArt } from "@/lib/api";
+import { compositionFromResponse } from "@/lib/composition";
 import type { GenerationEngine } from "@/lib/generationEngine";
 import { generateArtLocal } from "@/lib/generators/client";
 import type {
@@ -9,6 +10,7 @@ import type {
   ArtElement,
   ArtGenerationRequest,
   ArtGenerationResponse,
+  GeneratedComposition,
 } from "@/types/art";
 
 const DEBOUNCE_MS = 300;
@@ -67,6 +69,9 @@ async function runEngine(
 
 export function useGenerateArt(params: GenerateParams) {
   const [artData, setArtData] = useState<ArtElement[]>([]);
+  const [composition, setComposition] = useState<GeneratedComposition | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastSeed, setLastSeed] = useState<number | null>(null);
@@ -103,6 +108,9 @@ export function useGenerateArt(params: GenerateParams) {
       if (controller.signal.aborted) return;
       layoutLockedRef.current = false;
       setLayoutLocked(false);
+      const nextComposition = compositionFromResponse(data);
+      setComposition(nextComposition);
+      // Prefer the API flat list so PNG/SVG stay byte-stable with prior behavior.
       setArtData(data.elements);
       setLastSeed(data.seed);
     } catch (err) {
@@ -202,6 +210,7 @@ export function useGenerateArt(params: GenerateParams) {
 
   return {
     artData,
+    composition,
     loading,
     error,
     lastSeed,

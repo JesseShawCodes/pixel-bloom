@@ -58,6 +58,16 @@ ArtElement = Annotated[
 ]
 
 
+class ArtLayer(BaseModel):
+    """A named group of drawable elements for layered export (e.g. PSD)."""
+
+    id: str
+    name: str
+    visible: bool = True
+    opacity: float = Field(default=1.0, ge=0.0, le=1.0)
+    elements: list[ArtElement] = Field(default_factory=list)
+
+
 class ArtGenerationRequest(BaseModel):
     algorithm: Algorithm = Algorithm.CIRCLES
     width: int = Field(default=800, ge=100, le=4000)
@@ -73,6 +83,8 @@ class ArtGenerationResponse(BaseModel):
     width: int
     height: int
     elements: list[ArtElement]
+    layers: list[ArtLayer] = Field(default_factory=list)
+    background_color: str | None = "#333333"
 
 
 # Backwards-compatible aliases used by older imports / OpenAPI examples.
