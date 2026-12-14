@@ -7,7 +7,11 @@ import GalleryPanel from "./components/studio/GalleryPanel";
 import ResponsiveCanvas from "./components/studio/ResponsiveCanvas";
 import { useGallery } from "./hooks/useGallery";
 import { useGenerateArt } from "./hooks/useGenerateArt";
-import { supportsArrangeAlgorithm } from "@/lib/elementInteraction";
+import {
+  arrangeLimitMessage,
+  canArrangeComposition,
+  isArrangeAlgorithm,
+} from "@/lib/elementInteraction";
 import {
   captureThumbnail,
   customLayoutForGallery,
@@ -40,8 +44,6 @@ export default function Home() {
   const [arrangeMode, setArrangeMode] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
-  const canArrange = supportsArrangeAlgorithm(algorithm);
-
   const { items, saveItem, deleteItem } = useGallery();
 
   const parsedSeed = useMemo(() => {
@@ -68,6 +70,7 @@ export default function Home() {
     layoutLocked,
     generate,
     regenerate,
+    resetLayout,
     applyCustomLayout,
     updateArtData,
     clearLayoutLock,
@@ -81,6 +84,24 @@ export default function Home() {
       algorithmParams,
       engine,
     });
+
+  const showArrangeSection = isArrangeAlgorithm(algorithm);
+  const canArrange = useMemo(
+    () =>
+      canArrangeComposition(algorithm, {
+        elementCount: artData.length,
+        numElements,
+      }),
+    [algorithm, artData.length, numElements],
+  );
+  const arrangeLimitHint = useMemo(
+    () =>
+      arrangeLimitMessage(algorithm, {
+        elementCount: artData.length,
+        numElements,
+      }),
+    [algorithm, artData.length, numElements],
+  );
 
   useEffect(() => {
     exportMetaRef.current = {
@@ -112,7 +133,7 @@ export default function Home() {
       customColors,
       engine,
       thumbnail: captureThumbnail(canvas),
-      customLayout: customLayoutForGallery(algorithm, artData),
+      customLayout: customLayoutForGallery(algorithm, artData, numElements),
     });
     setSaveMessage("Saved to gallery");
   }, [
@@ -141,7 +162,7 @@ export default function Home() {
       const hasLayout =
         item.customLayout &&
         item.customLayout.length > 0 &&
-        supportsArrangeAlgorithm(item.algorithm);
+        isArrangeAlgorithm(item.algorithm);
 
       if (hasLayout && item.customLayout) {
         applyCustomLayout(item.customLayout, item.seed);
@@ -225,12 +246,15 @@ export default function Home() {
             onEnoModeChange={setEnoMode}
             arrangeMode={arrangeMode}
             onArrangeModeChange={setArrangeMode}
+            showArrangeSection={showArrangeSection}
             canArrange={canArrange}
+            arrangeLimitHint={arrangeLimitHint}
             layoutLocked={layoutLocked}
             loading={loading}
             error={error}
             onGenerate={generate}
             onRegenerate={handleRegenerate}
+            onResetLayout={resetLayout}
             canvasRef={canvasRef}
             artData={artData}
           />

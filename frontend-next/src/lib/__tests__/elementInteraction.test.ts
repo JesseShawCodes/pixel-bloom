@@ -1,4 +1,6 @@
 import {
+  ARRANGE_FLOW_FIELD_MAX_STREAMS,
+  canArrangeComposition,
   pickElementIndex,
   translateElement,
   clientToCanvasPoint,
@@ -86,6 +88,65 @@ describe("elementInteraction", () => {
         expect(moved.points[0]).toEqual({ x: 2, y: 3 });
       }
     }
+  });
+
+  it("hits line segments for flow-field strokes", () => {
+    const line: ArtElement = {
+      type: "line",
+      x1: 0,
+      y1: 0,
+      x2: 100,
+      y2: 0,
+      color: "#000",
+      thickness: 2,
+      opacity: 1,
+    };
+    expect(pickElementIndex([line], 50, 2)).toBe(0);
+    expect(pickElementIndex([line], 50, 40)).toBe(-1);
+  });
+
+  it("translates line segments", () => {
+    const line: ArtElement = {
+      type: "line",
+      x1: 0,
+      y1: 0,
+      x2: 10,
+      y2: 0,
+      color: "#000",
+      thickness: 1,
+      opacity: 1,
+    };
+    expect(translateElement(line, 3, 4)).toEqual({
+      type: "line",
+      x1: 3,
+      y1: 4,
+      x2: 13,
+      y2: 4,
+      color: "#000",
+      thickness: 1,
+      opacity: 1,
+    });
+  });
+
+  it("limits flow-field arrange by stream count and stroke count", () => {
+    expect(
+      canArrangeComposition("flow_field", {
+        numElements: ARRANGE_FLOW_FIELD_MAX_STREAMS,
+        elementCount: 100,
+      }),
+    ).toBe(true);
+    expect(
+      canArrangeComposition("flow_field", {
+        numElements: ARRANGE_FLOW_FIELD_MAX_STREAMS + 1,
+        elementCount: 100,
+      }),
+    ).toBe(false);
+    expect(
+      canArrangeComposition("circles", {
+        numElements: 500,
+        elementCount: 50,
+      }),
+    ).toBe(true);
   });
 
   it("maps client coordinates to canvas space", () => {

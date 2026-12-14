@@ -3,7 +3,7 @@ import {
   isGenerationEngine,
   type GenerationEngine,
 } from "@/lib/generationEngine";
-import { supportsArrangeAlgorithm } from "@/lib/elementInteraction";
+import { canArrangeComposition, isArrangeAlgorithm } from "@/lib/elementInteraction";
 import type { PaletteId } from "@/lib/palettes";
 import type { Algorithm, ArtElement } from "@/types/art";
 
@@ -92,7 +92,7 @@ export function normalizeGalleryItem(
   };
   if (
     normalized.customLayout &&
-    (!supportsArrangeAlgorithm(normalized.algorithm) ||
+    (!isArrangeAlgorithm(normalized.algorithm) ||
       !isCustomLayout(normalized.customLayout))
   ) {
     const { customLayout: _, ...withoutLayout } = normalized;
@@ -105,8 +105,14 @@ export function normalizeGalleryItem(
 export function customLayoutForGallery(
   algorithm: Algorithm,
   elements: ArtElement[],
+  numElements: number,
 ): ArtElement[] | undefined {
-  if (!supportsArrangeAlgorithm(algorithm) || elements.length === 0) {
+  if (
+    !canArrangeComposition(algorithm, {
+      elementCount: elements.length,
+      numElements,
+    })
+  ) {
     return undefined;
   }
   return elements;

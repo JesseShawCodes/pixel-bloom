@@ -75,7 +75,12 @@ export function useGenerateArt(params: GenerateParams) {
   const skipDebounceRef = useRef(true);
   const initialDoneRef = useRef(false);
   const layoutLockedRef = useRef(false);
+  const lastSeedRef = useRef<number | null>(null);
   const [layoutLocked, setLayoutLocked] = useState(false);
+
+  useEffect(() => {
+    lastSeedRef.current = lastSeed;
+  }, [lastSeed]);
 
   useEffect(() => {
     paramsRef.current = params;
@@ -117,6 +122,21 @@ export function useGenerateArt(params: GenerateParams) {
 
   const regenerate = useCallback(() => {
     void runGenerate(null);
+  }, [runGenerate]);
+
+  /** Regenerate using the current seed (default layout) and unlock manual edits. */
+  const resetLayout = useCallback(() => {
+    const lockedSeed = lastSeedRef.current;
+    if (lockedSeed !== null) {
+      void runGenerate(lockedSeed);
+      return;
+    }
+    const seed = paramsRef.current.seed;
+    if (seed !== null) {
+      void runGenerate(seed);
+      return;
+    }
+    void runGenerate();
   }, [runGenerate]);
 
   useEffect(() => {
@@ -188,6 +208,7 @@ export function useGenerateArt(params: GenerateParams) {
     layoutLocked,
     generate,
     regenerate,
+    resetLayout,
     applyCustomLayout,
     updateArtData,
     clearLayoutLock,

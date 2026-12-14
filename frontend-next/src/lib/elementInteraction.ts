@@ -1,11 +1,60 @@
-import type { ArtElement, CircleElement, PolygonElement } from "@/types/art";
+import type {
+  ArtElement,
+  CircleElement,
+  LineElement,
+  PolygonElement,
+} from "@/types/art";
 import type { Algorithm } from "@/types/art";
 
 const HIT_PADDING = 4;
 const STROKE_HIT_SLOP = 8;
 
+/** Max flow-field streams (`num_elements`) while arrange mode is allowed. */
+export const ARRANGE_FLOW_FIELD_MAX_STREAMS = 20;
+/** Max drawable primitives for arrange hit-testing (flow fields explode into lines). */
+export const ARRANGE_MAX_ELEMENTS = 800;
+
+export function isArrangeAlgorithm(algorithm: Algorithm): boolean {
+  return (
+    algorithm === "circles" ||
+    algorithm === "geometric" ||
+    algorithm === "flow_field"
+  );
+}
+
+/** @deprecated Use {@link isArrangeAlgorithm} or {@link canArrangeComposition}. */
 export function supportsArrangeAlgorithm(algorithm: Algorithm): boolean {
-  return algorithm === "circles" || algorithm === "geometric";
+  return isArrangeAlgorithm(algorithm);
+}
+
+export function canArrangeComposition(
+  algorithm: Algorithm,
+  options: { elementCount: number; numElements: number },
+): boolean {
+  if (!isArrangeAlgorithm(algorithm)) return false;
+  if (options.elementCount === 0) return false;
+  if (algorithm === "flow_field") {
+    return (
+      options.numElements <= ARRANGE_FLOW_FIELD_MAX_STREAMS &&
+      options.elementCount <= ARRANGE_MAX_ELEMENTS
+    );
+  }
+  return true;
+}
+
+export function arrangeLimitMessage(
+  algorithm: Algorithm,
+  options: { elementCount: number; numElements: number },
+): string | null {
+  if (!isArrangeAlgorithm(algorithm)) return null;
+  if (canArrangeComposition(algorithm, options)) return null;
+  if (algorithm === "flow_field") {
+    if (options.numElements > ARRANGE_FLOW_FIELD_MAX_STREAMS) {
+      return `Lower Elements to ${ARRANGE_FLOW_FIELD_MAX_STREAMS} or below to arrange flow fields.`;
+    }
+    return `Too many strokes (${options.elementCount}) — reduce Elements or canvas size.`;
+  }
+  return null;
 }
 
 export function clientToCanvasPoint(
@@ -70,6 +119,14 @@ function hitTestCircle(element: CircleElement, x: number, y: number): boolean {
   return distanceSquared(element.x, element.y, x, y) <= radius * radius;
 }
 
+function hitTestLine(element: LineElement, x: number, y: number): boolean {
+  const slop = Math.max(STROKE_HIT_SLOP, element.thickness / 2 + HIT_PADDING);
+  return (
+    distanceToSegment(x, y, element.x1, element.y1, element.x2, element.y2) <=
+    slop
+  );
+}
+
 function hitTestPolygon(element: PolygonElement, x: number, y: number): boolean {
   if (element.points.length < 3) return false;
   if (element.filled && pointInPolygon(x, y, element.points)) {
@@ -96,6 +153,7 @@ export function pickElementIndex(
     const element = elements[i];
     if (!element) continue;
     if (element.type === "circle" && hitTestCircle(element, x, y)) return i;
+    if (element.type === "line" && hitTestLine(element, x, y)) return i;
     if (element.type === "polygon" && hitTestPolygon(element, x, y)) return i;
   }
   return -1;
@@ -109,6 +167,14 @@ export function translateElement(
   switch (element.type) {
     case "circle":
       return { ...element, x: element.x + dx, y: element.y + dy };
+    case "line":
+      return {
+        ...element,
+        x1: element.x1 + dx,
+        y1: element.y1 + dy,
+        x2: element.x2 + dx,
+        y2: element.y2 + dy,
+      };
     case "polygon":
       return {
         ...element,
