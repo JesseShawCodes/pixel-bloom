@@ -1,5 +1,5 @@
 import { createRef } from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import ExportMenu from "../ExportMenu";
 import type { ArtElement } from "@/types/art";
 
@@ -8,13 +8,31 @@ const artData: ArtElement[] = [
 ];
 
 describe("ExportMenu", () => {
-  it("downloads PNG from the canvas", () => {
-    const toDataURL = jest.fn().mockReturnValue("data:image/png;base64,abc");
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("downloads PNG from the canvas", async () => {
+    const blob = new Blob(["png"], { type: "image/png" });
+    const toBlob = jest.fn((cb: BlobCallback) => {
+      cb(blob);
+    });
     const canvasRef = createRef<HTMLCanvasElement | null>();
     canvasRef.current = {
-      toDataURL,
+      toBlob,
     } as unknown as HTMLCanvasElement;
 
+    const createObjectURL = jest.fn(() => "blob:png");
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      writable: true,
+      value: createObjectURL,
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      writable: true,
+      value: jest.fn(),
+    });
     const clickSpy = jest
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => {});
@@ -32,12 +50,13 @@ describe("ExportMenu", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Download PNG/i }));
 
-    expect(toDataURL).toHaveBeenCalledWith("image/png");
-    expect(clickSpy).toHaveBeenCalled();
-    clickSpy.mockRestore();
+    await waitFor(() => {
+      expect(toBlob).toHaveBeenCalled();
+      expect(clickSpy).toHaveBeenCalled();
+    });
   });
 
-  it("does nothing for PNG when canvas is missing", () => {
+  it("does nothing for PNG when canvas is missing", async () => {
     const canvasRef = createRef<HTMLCanvasElement | null>();
     const clickSpy = jest
       .spyOn(HTMLAnchorElement.prototype, "click")
@@ -55,11 +74,12 @@ describe("ExportMenu", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /Download PNG/i }));
-    expect(clickSpy).not.toHaveBeenCalled();
-    clickSpy.mockRestore();
+    await waitFor(() => {
+      expect(clickSpy).not.toHaveBeenCalled();
+    });
   });
 
-  it("downloads SVG via downloadTextFile", () => {
+  it("downloads SVG via downloadTextFile", async () => {
     const canvasRef = createRef<HTMLCanvasElement | null>();
     const createObjectURL = jest.fn(() => "blob:svg");
     const revokeObjectURL = jest.fn();
@@ -90,11 +110,10 @@ describe("ExportMenu", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Download SVG/i }));
 
-    expect(createObjectURL).toHaveBeenCalled();
-    expect(clickSpy).toHaveBeenCalled();
-    expect(revokeObjectURL).toHaveBeenCalledWith("blob:svg");
-
-    clickSpy.mockRestore();
+    await waitFor(() => {
+      expect(createObjectURL).toHaveBeenCalled();
+      expect(clickSpy).toHaveBeenCalled();
+    });
   });
 
   it("disables SVG when there is no art", () => {

@@ -4,8 +4,8 @@ import type { RefObject } from "react";
 import { artToSvg } from "@/lib/exportSvg";
 import {
   buildArtFilename,
+  downloadCanvasPng,
   downloadTextFile,
-  triggerDownload,
 } from "@/lib/download";
 import type { Algorithm, ArtElement } from "@/types/art";
 
@@ -30,15 +30,15 @@ export default function ExportMenu({
 }: ExportMenuProps) {
   const downloadPng = () => {
     if (!canvasRef.current) return;
-    triggerDownload(
-      canvasRef.current.toDataURL("image/png"),
+    void downloadCanvasPng(
+      canvasRef.current,
       buildArtFilename(algorithm, seed, "png"),
     );
   };
 
   const downloadSvg = () => {
     const svg = artToSvg(artData, width, height);
-    downloadTextFile(
+    void downloadTextFile(
       svg,
       buildArtFilename(algorithm, seed, "svg"),
       "image/svg+xml",

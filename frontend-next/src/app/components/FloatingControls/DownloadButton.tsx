@@ -2,7 +2,7 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDownload } from "@fortawesome/free-solid-svg-icons";
 import { useCanvas } from "../../CanvasContext";
-import { buildArtFilename, triggerDownload } from "@/lib/download";
+import { buildArtFilename, downloadCanvasPng } from "@/lib/download";
 
 function DownloadButton() {
   const { canvasRef, exportMetaRef } = useCanvas();
@@ -15,7 +15,7 @@ function DownloadButton() {
       meta?.seed ?? null,
       "png",
     );
-    triggerDownload(canvasRef.current.toDataURL("image/png"), filename);
+    void downloadCanvasPng(canvasRef.current, filename);
   };
 
   return (
