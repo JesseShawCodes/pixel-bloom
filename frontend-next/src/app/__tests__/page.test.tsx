@@ -118,27 +118,39 @@ describe("Home", () => {
   });
 
   it("surfaces API errors in server mode", async () => {
+    const consoleError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
     render(
       <CanvasProvider>
         <Home />
       </CanvasProvider>,
     );
 
-    await screen.findByRole("button", { name: /^Generate$/i });
-    fireEvent.click(screen.getByRole("radio", { name: /^Server$/i }));
+    try {
+      await screen.findByRole("button", { name: /^Generate$/i });
+      fireEvent.click(screen.getByRole("radio", { name: /^Server$/i }));
 
-    await waitFor(() => {
-      expect(mockedGenerateArt).toHaveBeenCalled();
-    });
+      await waitFor(() => {
+        expect(mockedGenerateArt).toHaveBeenCalled();
+      });
 
-    mockedGenerateArt.mockRejectedValueOnce(
-      new Error("NEXT_PUBLIC_API_URL is not set"),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /^Generate$/i }));
+      mockedGenerateArt.mockRejectedValueOnce(
+        new Error("NEXT_PUBLIC_API_URL is not set"),
+      );
+      fireEvent.click(screen.getByRole("button", { name: /^Generate$/i }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      /NEXT_PUBLIC_API_URL is not set/,
-    );
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        /NEXT_PUBLIC_API_URL is not set/,
+      );
+      expect(consoleError).toHaveBeenCalledWith(
+        "Error fetching art:",
+        expect.any(Error),
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 
   it("sends palette colors when using the server engine", async () => {

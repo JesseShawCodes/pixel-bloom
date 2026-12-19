@@ -7,7 +7,16 @@ import GalleryPanel from "./components/studio/GalleryPanel";
 import ResponsiveCanvas from "./components/studio/ResponsiveCanvas";
 import { useGallery } from "./hooks/useGallery";
 import { useGenerateArt } from "./hooks/useGenerateArt";
-import { captureThumbnail, type GalleryItem } from "@/lib/gallery";
+import {
+  arrangeLimitMessage,
+  canArrangeComposition,
+  isArrangeAlgorithm,
+} from "@/lib/elementInteraction";
+import {
+  captureThumbnail,
+  customLayoutForGallery,
+  type GalleryItem,
+} from "@/lib/gallery";
 import type { GenerationEngine } from "@/lib/generationEngine";
 import { colorsForPalette, type PaletteId } from "@/lib/palettes";
 import type { Algorithm } from "@/types/art";
@@ -32,6 +41,7 @@ export default function Home() {
   const [paletteId, setPaletteId] = useState<PaletteId>("bloom");
   const [customColors, setCustomColors] = useState<string[]>([]);
   const [enoMode, setEnoMode] = useState(false);
+  const [arrangeMode, setArrangeMode] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
   const { items, saveItem, deleteItem } = useGallery();
@@ -52,8 +62,19 @@ export default function Home() {
     return { scale: flowFieldScale };
   }, [algorithm, flowFieldScale]);
 
-  const { artData, loading, error, lastSeed, generate, regenerate } =
-    useGenerateArt({
+  const {
+    artData,
+    loading,
+    error,
+    lastSeed,
+    layoutLocked,
+    generate,
+    regenerate,
+    resetLayout,
+    applyCustomLayout,
+    updateArtData,
+    clearLayoutLock,
+  } = useGenerateArt({
       algorithm,
       width,
       height,
@@ -64,12 +85,32 @@ export default function Home() {
       engine,
     });
 
+  const showArrangeSection = isArrangeAlgorithm(algorithm);
+  const canArrange = useMemo(
+    () =>
+      canArrangeComposition(algorithm, {
+        elementCount: artData.length,
+        numElements,
+      }),
+    [algorithm, artData.length, numElements],
+  );
+  const arrangeLimitHint = useMemo(
+    () =>
+      arrangeLimitMessage(algorithm, {
+        elementCount: artData.length,
+        numElements,
+      }),
+    [algorithm, artData.length, numElements],
+  );
+
   useEffect(() => {
     exportMetaRef.current = {
       algorithm,
       seed: lastSeed,
     };
   }, [algorithm, lastSeed, exportMetaRef]);
+
+  const activeArrangeMode = arrangeMode && canArrange;
 
   const handleRegenerate = () => {
     setSeedInput("");
@@ -90,6 +131,7 @@ export default function Home() {
       customColors,
       engine,
       thumbnail: captureThumbnail(canvas),
+      customLayout: customLayoutForGallery(algorithm, artData, numElements),
     });
     setSaveMessage("Saved to gallery");
   }, [
@@ -102,6 +144,7 @@ export default function Home() {
     loading,
     numElements,
     paletteId,
+    artData,
     saveItem,
     width,
   ]);
@@ -112,16 +155,31 @@ export default function Home() {
     return () => window.clearTimeout(timer);
   }, [saveMessage]);
 
-  const handleLoadFromGallery = useCallback((item: GalleryItem) => {
-    setAlgorithm(item.algorithm);
-    setWidth(item.width);
-    setHeight(item.height);
-    setNumElements(item.numElements);
-    setSeedInput(String(item.seed));
-    setPaletteId(item.paletteId);
-    setCustomColors(item.customColors);
-    setEngine(item.engine);
-  }, []);
+  const handleLoadFromGallery = useCallback(
+    (item: GalleryItem) => {
+      const hasLayout =
+        item.customLayout &&
+        item.customLayout.length > 0 &&
+        isArrangeAlgorithm(item.algorithm);
+
+      if (hasLayout && item.customLayout) {
+        applyCustomLayout(item.customLayout, item.seed);
+      } else {
+        clearLayoutLock();
+      }
+
+      setAlgorithm(item.algorithm);
+      setWidth(item.width);
+      setHeight(item.height);
+      setNumElements(item.numElements);
+      setSeedInput(String(item.seed));
+      setPaletteId(item.paletteId);
+      setCustomColors(item.customColors);
+      setEngine(item.engine);
+      setArrangeMode(Boolean(hasLayout));
+    },
+    [applyCustomLayout, clearLayoutLock],
+  );
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4">
@@ -140,6 +198,8 @@ export default function Home() {
               width={width}
               height={height}
               enoMode={enoMode}
+              arrangeMode={activeArrangeMode}
+              onArtDataChange={canArrange ? updateArtData : undefined}
             />
             {loading && (
               <p className="mt-2 text-xs text-neutral-500 dark:text-night-text">
@@ -182,10 +242,17 @@ export default function Home() {
             onCustomColorsChange={setCustomColors}
             enoMode={enoMode}
             onEnoModeChange={setEnoMode}
+            arrangeMode={activeArrangeMode}
+            onArrangeModeChange={setArrangeMode}
+            showArrangeSection={showArrangeSection}
+            canArrange={canArrange}
+            arrangeLimitHint={arrangeLimitHint}
+            layoutLocked={layoutLocked}
             loading={loading}
             error={error}
             onGenerate={generate}
             onRegenerate={handleRegenerate}
+            onResetLayout={resetLayout}
             canvasRef={canvasRef}
             artData={artData}
           />

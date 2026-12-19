@@ -36,10 +36,17 @@ interface ControlPanelProps {
   onCustomColorsChange: (colors: string[]) => void;
   enoMode: boolean;
   onEnoModeChange: (enabled: boolean) => void;
+  showArrangeSection: boolean;
+  canArrange: boolean;
+  arrangeLimitHint: string | null;
+  arrangeMode: boolean;
+  onArrangeModeChange: (enabled: boolean) => void;
+  layoutLocked: boolean;
   loading: boolean;
   error: string | null;
   onGenerate: () => void;
   onRegenerate: () => void;
+  onResetLayout: () => void;
   canvasRef: RefObject<HTMLCanvasElement | null>;
   artData: ArtElement[];
 }
@@ -68,10 +75,17 @@ export default function ControlPanel({
   onCustomColorsChange,
   enoMode,
   onEnoModeChange,
+  showArrangeSection,
+  canArrange,
+  arrangeLimitHint,
+  arrangeMode,
+  onArrangeModeChange,
+  layoutLocked,
   loading,
   error,
   onGenerate,
   onRegenerate,
+  onResetLayout,
   canvasRef,
   artData,
 }: ControlPanelProps) {
@@ -222,6 +236,48 @@ export default function ControlPanel({
           onCustomColorsChange={onCustomColorsChange}
         />
 
+        {showArrangeSection && (
+          <div className="mb-3">
+            {canArrange ? (
+              <label
+                htmlFor="arrange-mode-toggle"
+                className="flex cursor-pointer items-start gap-2"
+              >
+                <input
+                  id="arrange-mode-toggle"
+                  type="checkbox"
+                  checked={arrangeMode}
+                  onChange={(event) => onArrangeModeChange(event.target.checked)}
+                  disabled={enoMode}
+                  className="mt-1 h-4 w-4 accent-bloom"
+                />
+                <span>
+                  <span className="block font-semibold text-bloom-dark dark:text-night-strong">
+                    Arrange mode
+                  </span>
+                  <span className="block text-xs text-neutral-500 dark:text-night-text">
+                    Drag shapes or strokes on the canvas to reposition them.
+                    {enoMode
+                      ? " Turn off Brian Eno Mode to arrange."
+                      : layoutLocked
+                        ? " Use Reset layout to restore the seed default; Regenerate picks a new seed."
+                        : ""}
+                  </span>
+                </span>
+              </label>
+            ) : (
+              <div>
+                <p className="font-semibold text-bloom-dark dark:text-night-strong">
+                  Arrange mode
+                </p>
+                <p className="text-xs text-neutral-500 dark:text-night-text">
+                  {arrangeLimitHint}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="mb-3">
           <label
             htmlFor="eno-mode-toggle"
@@ -262,6 +318,21 @@ export default function ControlPanel({
           >
             Regenerate
           </button>
+          {canArrange && (
+            <button
+              type="button"
+              onClick={onResetLayout}
+              disabled={loading || lastSeed === null}
+              title={
+                lastSeed === null
+                  ? "Generate once to lock a seed"
+                  : "Restore default positions for the current seed"
+              }
+              className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm text-[#363636] hover:border-bloom-pink disabled:cursor-not-allowed disabled:opacity-50 dark:border-night-border dark:bg-night-surface dark:text-night-strong"
+            >
+              Reset layout
+            </button>
+          )}
         </div>
 
         <ExportMenu

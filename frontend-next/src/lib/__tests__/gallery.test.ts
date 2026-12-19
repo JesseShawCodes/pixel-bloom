@@ -103,6 +103,25 @@ describe("gallery helpers", () => {
     expect(isGalleryItem({ ...makeItem(), paletteId: "neon" })).toBe(false);
   });
 
+  it("accepts optional custom layout for arrange algorithms", () => {
+    const withLayout = makeItem({
+      customLayout: [
+        {
+          type: "circle",
+          x: 1,
+          y: 2,
+          radius: 3,
+          color: "#abcdef",
+          opacity: 1,
+        },
+      ],
+    });
+    expect(isGalleryItem(withLayout)).toBe(true);
+    expect(
+      isGalleryItem({ ...withLayout, customLayout: [{ type: "nope" }] }),
+    ).toBe(false);
+  });
+
   it("returns empty when stored JSON is not an array", () => {
     expect(parseGalleryItems(JSON.stringify({ nope: true }))).toEqual([]);
   });

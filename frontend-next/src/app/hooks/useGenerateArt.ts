@@ -74,6 +74,13 @@ export function useGenerateArt(params: GenerateParams) {
   const paramsRef = useRef(params);
   const skipDebounceRef = useRef(true);
   const initialDoneRef = useRef(false);
+  const layoutLockedRef = useRef(false);
+  const lastSeedRef = useRef<number | null>(null);
+  const [layoutLocked, setLayoutLocked] = useState(false);
+
+  useEffect(() => {
+    lastSeedRef.current = lastSeed;
+  }, [lastSeed]);
 
   useEffect(() => {
     paramsRef.current = params;
@@ -94,6 +101,8 @@ export function useGenerateArt(params: GenerateParams) {
         controller.signal,
       );
       if (controller.signal.aborted) return;
+      layoutLockedRef.current = false;
+      setLayoutLocked(false);
       setArtData(data.elements);
       setLastSeed(data.seed);
     } catch (err) {
@@ -115,6 +124,21 @@ export function useGenerateArt(params: GenerateParams) {
     void runGenerate(null);
   }, [runGenerate]);
 
+  /** Regenerate using the current seed (default layout) and unlock manual edits. */
+  const resetLayout = useCallback(() => {
+    const lockedSeed = lastSeedRef.current;
+    if (lockedSeed !== null) {
+      void runGenerate(lockedSeed);
+      return;
+    }
+    const seed = paramsRef.current.seed;
+    if (seed !== null) {
+      void runGenerate(seed);
+      return;
+    }
+    void runGenerate();
+  }, [runGenerate]);
+
   useEffect(() => {
     if (initialDoneRef.current) return;
     initialDoneRef.current = true;
@@ -127,11 +151,35 @@ export function useGenerateArt(params: GenerateParams) {
   const colorsKey = params.colors?.join(",") ?? "";
   const algorithmParamsKey = JSON.stringify(params.algorithmParams ?? {});
 
+  const applyCustomLayout = useCallback(
+    (elements: ArtElement[], seed?: number) => {
+      layoutLockedRef.current = true;
+      setLayoutLocked(true);
+      setArtData(elements);
+      if (seed !== undefined) setLastSeed(seed);
+      setLoading(false);
+      setError(null);
+    },
+    [],
+  );
+
+  const updateArtData = useCallback((elements: ArtElement[]) => {
+    layoutLockedRef.current = true;
+    setLayoutLocked(true);
+    setArtData(elements);
+  }, []);
+
+  const clearLayoutLock = useCallback(() => {
+    layoutLockedRef.current = false;
+    setLayoutLocked(false);
+  }, []);
+
   useEffect(() => {
     if (skipDebounceRef.current) {
       skipDebounceRef.current = false;
       return;
     }
+    if (layoutLockedRef.current) return;
 
     const timer = window.setTimeout(() => {
       void runGenerate();
@@ -157,7 +205,12 @@ export function useGenerateArt(params: GenerateParams) {
     loading,
     error,
     lastSeed,
+    layoutLocked,
     generate,
     regenerate,
+    resetLayout,
+    applyCustomLayout,
+    updateArtData,
+    clearLayoutLock,
   };
 }

@@ -1,9 +1,11 @@
+import { isArtElement } from "@/lib/api";
 import {
   isGenerationEngine,
   type GenerationEngine,
 } from "@/lib/generationEngine";
+import { canArrangeComposition, isArrangeAlgorithm } from "@/lib/elementInteraction";
 import type { PaletteId } from "@/lib/palettes";
-import type { Algorithm } from "@/types/art";
+import type { Algorithm, ArtElement } from "@/types/art";
 
 export const GALLERY_STORAGE_KEY = "pixelbloom-gallery";
 export const GALLERY_MAX_ITEMS = 40;
@@ -22,6 +24,8 @@ export interface GalleryItem {
   engine: GenerationEngine;
   /** Compact JPEG data URL for the grid preview. */
   thumbnail: string;
+  /** Saved element positions for circles / geometric arrange mode. */
+  customLayout?: ArtElement[];
 }
 
 export type GalleryItemInput = Omit<GalleryItem, "id" | "createdAt">;
@@ -46,11 +50,21 @@ function isPaletteId(value: unknown): value is PaletteId {
   );
 }
 
+function isCustomLayout(value: unknown): value is ArtElement[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(isArtElement)
+  );
+}
+
 export function isGalleryItem(value: unknown): value is GalleryItem {
   if (typeof value !== "object" || value === null) return false;
   const item = value as Record<string, unknown>;
   const engineOk =
     item.engine === undefined || isGenerationEngine(item.engine);
+  const layoutOk =
+    item.customLayout === undefined || isCustomLayout(item.customLayout);
   return (
     typeof item.id === "string" &&
     typeof item.createdAt === "string" &&
@@ -63,7 +77,8 @@ export function isGalleryItem(value: unknown): value is GalleryItem {
     Array.isArray(item.customColors) &&
     item.customColors.every((c) => typeof c === "string") &&
     engineOk &&
-    typeof item.thumbnail === "string"
+    typeof item.thumbnail === "string" &&
+    layoutOk
   );
 }
 
@@ -71,10 +86,37 @@ export function isGalleryItem(value: unknown): value is GalleryItem {
 export function normalizeGalleryItem(
   item: GalleryItem & { engine?: GenerationEngine },
 ): GalleryItem {
-  return {
+  const normalized: GalleryItem = {
     ...item,
     engine: item.engine ?? "server",
   };
+  if (
+    normalized.customLayout &&
+    (!isArrangeAlgorithm(normalized.algorithm) ||
+      !isCustomLayout(normalized.customLayout))
+  ) {
+    const withoutLayout: GalleryItem = { ...normalized };
+    delete withoutLayout.customLayout;
+    return withoutLayout;
+  }
+  return normalized;
+}
+
+/** Element snapshot to persist when saving an arranged composition. */
+export function customLayoutForGallery(
+  algorithm: Algorithm,
+  elements: ArtElement[],
+  numElements: number,
+): ArtElement[] | undefined {
+  if (
+    !canArrangeComposition(algorithm, {
+      elementCount: elements.length,
+      numElements,
+    })
+  ) {
+    return undefined;
+  }
+  return elements;
 }
 
 export function parseGalleryItems(raw: string | null): GalleryItem[] {
