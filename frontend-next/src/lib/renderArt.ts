@@ -60,8 +60,13 @@ export function renderArt(
   elements: ArtElement[],
   width: number,
   height: number,
+  backgroundColor: string | null = null,
 ): void {
   context.clearRect(0, 0, width, height);
+  if (backgroundColor !== null) {
+    context.fillStyle = backgroundColor;
+    context.fillRect(0, 0, width, height);
+  }
   for (const element of elements) {
     drawElement(context, element);
   }
@@ -77,5 +82,6 @@ export function renderComposition(
     flattenComposition(composition),
     composition.width,
     composition.height,
+    composition.backgroundColor,
   );
 }

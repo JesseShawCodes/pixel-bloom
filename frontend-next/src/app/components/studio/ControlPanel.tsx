@@ -1,6 +1,7 @@
 "use client";
 
 import RangeField from "../RangeField";
+import BackgroundPicker from "./BackgroundPicker";
 import PalettePicker from "./PalettePicker";
 import ExportMenu from "./ExportMenu";
 import type { RefObject } from "react";
@@ -34,6 +35,10 @@ interface ControlPanelProps {
   onPaletteIdChange: (id: PaletteId) => void;
   customColors: string[];
   onCustomColorsChange: (colors: string[]) => void;
+  backgroundColor: string | null;
+  onBackgroundColorChange: (color: string | null) => void;
+  customBackgroundColor: string;
+  onCustomBackgroundColorChange: (color: string) => void;
   enoMode: boolean;
   onEnoModeChange: (enabled: boolean) => void;
   showArrangeSection: boolean;
@@ -73,6 +78,10 @@ export default function ControlPanel({
   onPaletteIdChange,
   customColors,
   onCustomColorsChange,
+  backgroundColor,
+  onBackgroundColorChange,
+  customBackgroundColor,
+  onCustomBackgroundColorChange,
   enoMode,
   onEnoModeChange,
   showArrangeSection,
@@ -236,6 +245,13 @@ export default function ControlPanel({
           onCustomColorsChange={onCustomColorsChange}
         />
 
+        <BackgroundPicker
+          backgroundColor={backgroundColor}
+          customBackgroundColor={customBackgroundColor}
+          onBackgroundColorChange={onBackgroundColorChange}
+          onCustomBackgroundColorChange={onCustomBackgroundColorChange}
+        />
+
         {showArrangeSection && (
           <div className="mb-3">
             {canArrange ? (
@@ -342,6 +358,7 @@ export default function ControlPanel({
           seed={lastSeed}
           width={width}
           height={height}
+          backgroundColor={backgroundColor}
           disabled={loading}
         />
 

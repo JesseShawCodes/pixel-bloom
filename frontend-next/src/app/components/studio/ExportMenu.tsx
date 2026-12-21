@@ -16,6 +16,8 @@ interface ExportMenuProps {
   seed: number | null;
   width: number;
   height: number;
+  /** Solid SVG fill; `null` omits the background rect (transparent). */
+  backgroundColor?: string | null;
   disabled?: boolean;
 }
 
@@ -26,6 +28,7 @@ export default function ExportMenu({
   seed,
   width,
   height,
+  backgroundColor = null,
   disabled = false,
 }: ExportMenuProps) {
   const downloadPng = () => {
@@ -37,7 +40,7 @@ export default function ExportMenu({
   };
 
   const downloadSvg = () => {
-    const svg = artToSvg(artData, width, height);
+    const svg = artToSvg(artData, width, height, backgroundColor);
     void downloadTextFile(
       svg,
       buildArtFilename(algorithm, seed, "svg"),

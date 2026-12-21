@@ -4,6 +4,7 @@ import type { ArtElement } from "@/types/art";
 function createMockContext() {
   return {
     clearRect: jest.fn(),
+    fillRect: jest.fn(),
     save: jest.fn(),
     restore: jest.fn(),
     beginPath: jest.fn(),
@@ -20,6 +21,7 @@ function createMockContext() {
     lineCap: "butt",
   } as unknown as CanvasRenderingContext2D & {
     clearRect: jest.Mock;
+    fillRect: jest.Mock;
     arc: jest.Mock;
     moveTo: jest.Mock;
     lineTo: jest.Mock;
@@ -57,9 +59,18 @@ describe("renderArt", () => {
     renderArt(context, elements, 100, 80);
 
     expect(context.clearRect).toHaveBeenCalledWith(0, 0, 100, 80);
+    expect(context.fillRect).not.toHaveBeenCalled();
     expect(context.arc).toHaveBeenCalled();
     expect(context.moveTo).toHaveBeenCalled();
     expect(context.lineTo).toHaveBeenCalled();
+  });
+
+  it("fills a solid background when a color is provided", () => {
+    const context = createMockContext();
+    renderArt(context, [], 100, 80, "#000000");
+    expect(context.clearRect).toHaveBeenCalledWith(0, 0, 100, 80);
+    expect(context.fillStyle).toBe("#000000");
+    expect(context.fillRect).toHaveBeenCalledWith(0, 0, 100, 80);
   });
 
   it("strokes unfilled polygons and skips degenerate ones", () => {
