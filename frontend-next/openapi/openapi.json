@@ -223,6 +223,25 @@
             },
             "type": "array",
             "title": "Elements"
+          },
+          "layers": {
+            "items": {
+              "$ref": "#/components/schemas/ArtLayer"
+            },
+            "type": "array",
+            "title": "Layers"
+          },
+          "background_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Color",
+            "default": "#333333"
           }
         },
         "type": "object",
@@ -234,6 +253,62 @@
           "elements"
         ],
         "title": "ArtGenerationResponse"
+      },
+      "ArtLayer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "opacity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity",
+            "default": 1.0
+          },
+          "elements": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CircleElement"
+                },
+                {
+                  "$ref": "#/components/schemas/LineElement"
+                },
+                {
+                  "$ref": "#/components/schemas/PolygonElement"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "circle": "#/components/schemas/CircleElement",
+                  "line": "#/components/schemas/LineElement",
+                  "polygon": "#/components/schemas/PolygonElement"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ArtLayer",
+        "description": "A named group of drawable elements for layered export (e.g. PSD)."
       },
       "CircleElement": {
         "properties": {

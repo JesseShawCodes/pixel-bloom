@@ -1,3 +1,4 @@
+import { flattenLayers } from "@/lib/composition";
 import { generateArtSync } from "../index";
 
 describe("generateArtSync", () => {
@@ -64,5 +65,49 @@ describe("generateArtSync", () => {
         parameters: {},
       }),
     ).toThrow(/Unknown algorithm/);
+  });
+
+  it("produces named layers whose flatten matches elements", () => {
+    const result = generateArtSync({
+      algorithm: "circles",
+      width: 200,
+      height: 200,
+      num_elements: 9,
+      seed: 3,
+      parameters: {},
+    });
+
+    expect(result.layers).toHaveLength(3);
+    expect(result.layers?.map((layer) => layer.name)).toEqual([
+      "Circle Group 01",
+      "Circle Group 02",
+      "Circle Group 03",
+    ]);
+    expect(result.background_color).toBe("#333333");
+    expect(flattenLayers(result.layers ?? [])).toEqual(result.elements);
+  });
+
+  it("groups flow paths and particles without splitting related geometry", () => {
+    const flow = generateArtSync({
+      algorithm: "flow_field",
+      width: 200,
+      height: 200,
+      num_elements: 6,
+      seed: 11,
+      parameters: { steps: 5 },
+    });
+    expect(flow.layers?.length).toBeGreaterThan(0);
+    expect(flattenLayers(flow.layers ?? [])).toEqual(flow.elements);
+
+    const particles = generateArtSync({
+      algorithm: "particles",
+      width: 200,
+      height: 200,
+      num_elements: 6,
+      seed: 11,
+      parameters: { trail_length: 4 },
+    });
+    expect(particles.layers).toHaveLength(3);
+    expect(flattenLayers(particles.layers ?? [])).toEqual(particles.elements);
   });
 });

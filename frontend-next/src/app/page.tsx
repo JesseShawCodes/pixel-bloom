@@ -17,6 +17,7 @@ import {
   customLayoutForGallery,
   type GalleryItem,
 } from "@/lib/gallery";
+import { DEFAULT_BACKGROUND_COLOR } from "@/lib/composition";
 import type { GenerationEngine } from "@/lib/generationEngine";
 import { colorsForPalette, type PaletteId } from "@/lib/palettes";
 import type { Algorithm } from "@/types/art";
@@ -28,6 +29,8 @@ const INITIAL_ALGORITHM: Algorithm = "circles";
 const INITIAL_ENGINE: GenerationEngine = "local";
 /** Matches backend / local generator default for flow_field `scale`. */
 const INITIAL_FLOW_FIELD_SCALE = 0.012;
+/** Transparent by default so PNG export stays alpha-capable until the user picks a fill. */
+const INITIAL_BACKGROUND_COLOR: string | null = null;
 
 export default function Home() {
   const { canvasRef, exportMetaRef } = useCanvas();
@@ -40,6 +43,12 @@ export default function Home() {
   const [seedInput, setSeedInput] = useState("");
   const [paletteId, setPaletteId] = useState<PaletteId>("bloom");
   const [customColors, setCustomColors] = useState<string[]>([]);
+  const [backgroundColor, setBackgroundColor] = useState<string | null>(
+    INITIAL_BACKGROUND_COLOR,
+  );
+  const [customBackgroundColor, setCustomBackgroundColor] = useState(
+    DEFAULT_BACKGROUND_COLOR,
+  );
   const [enoMode, setEnoMode] = useState(false);
   const [arrangeMode, setArrangeMode] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
@@ -197,6 +206,7 @@ export default function Home() {
               artData={artData}
               width={width}
               height={height}
+              backgroundColor={backgroundColor}
               enoMode={enoMode}
               arrangeMode={activeArrangeMode}
               onArtDataChange={canArrange ? updateArtData : undefined}
@@ -240,6 +250,10 @@ export default function Home() {
             onPaletteIdChange={setPaletteId}
             customColors={customColors}
             onCustomColorsChange={setCustomColors}
+            backgroundColor={backgroundColor}
+            onBackgroundColorChange={setBackgroundColor}
+            customBackgroundColor={customBackgroundColor}
+            onCustomBackgroundColorChange={setCustomBackgroundColor}
             enoMode={enoMode}
             onEnoModeChange={setEnoMode}
             arrangeMode={activeArrangeMode}

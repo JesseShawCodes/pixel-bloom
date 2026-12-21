@@ -3,25 +3,14 @@ from __future__ import annotations
 import math
 import random
 
-from app.schemas.generation import ArtElement, ArtGenerationRequest, LineElement
+from app.schemas.generation import (
+    ArtElement,
+    ArtGenerationRequest,
+    ArtLayer,
+    LineElement,
+)
 from app.services.generators.base import as_float, as_int, clamp, pick_color
-
-# Here is where the magic happens
-# We are using a simple analytic flow field (no external noise dependency).
-# The angle is calculated using the following formula:
-# angle = sin(nx * 0.7 + time) + cos(ny * 0.9 - time * 0.5) + sin((nx + ny) * 0.35)
-# The angle is then used to calculate the next point in the flow field.
-# The next point is calculated using the following formula:
-# x2 = x + cos(angle) * step_length
-# y2 = y + sin(angle) * step_length
-# The next point is then used to calculate the next point in the flow field.
-# The next point is calculated using the following formula:
-# x3 = x2 + cos(angle) * step_length
-# y3 = y2 + sin(angle) * step_length
-# The next point is then used to calculate the next point in the flow field.
-# The next point is calculated using the following formula:
-# x4 = x3 + cos(angle) * step_length
-# y4 = y3 + sin(angle) * step_length
+from app.services.generators.layers import partition_groups_into_layers
 
 
 def _angle_at(x: float, y: float, scale: float, time: float) -> float:
@@ -38,14 +27,14 @@ def _angle_at(x: float, y: float, scale: float, time: float) -> float:
 def generate_flow_field(
     request: ArtGenerationRequest,
     rng: random.Random,
-) -> list[ArtElement]:
+) -> list[ArtLayer]:
     params = request.parameters
     scale = max(0.001, as_float(params, "scale", 0.012))
     step_length = max(1.0, as_float(params, "step_length", 4.0))
     steps = max(2, as_int(params, "steps", 28))
     thickness = max(0.5, as_float(params, "thickness", 1.2))
 
-    elements: list[ArtElement] = []
+    groups: list[list[ArtElement]] = []
     time = rng.uniform(0, math.tau)
 
     for _ in range(request.num_elements):
@@ -53,6 +42,7 @@ def generate_flow_field(
         y = rng.uniform(0, request.height)
         color = pick_color(rng, params)
         opacity = rng.uniform(0.35, 0.9)
+        path: list[ArtElement] = []
 
         for _step in range(steps):
             angle = _angle_at(x, y, scale, time)
@@ -67,7 +57,7 @@ def generate_flow_field(
             ):
                 break
 
-            elements.append(
+            path.append(
                 LineElement(
                     x1=x,
                     y1=y,
@@ -80,4 +70,11 @@ def generate_flow_field(
             )
             x, y = clamp(x2, 0, request.width), clamp(y2, 0, request.height)
 
-    return elements
+        if path:
+            groups.append(path)
+
+    return partition_groups_into_layers(
+        groups,
+        name_prefix="Flow Group",
+        id_prefix="flow-group",
+    )

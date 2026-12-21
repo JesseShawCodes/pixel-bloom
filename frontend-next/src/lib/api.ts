@@ -2,6 +2,7 @@ import type {
   ArtElement,
   ArtGenerationRequest,
   ArtGenerationResponse,
+  ArtLayer,
   CircleElement,
   LineElement,
   PolygonElement,
@@ -129,18 +130,47 @@ export function isArtElement(value: unknown): value is ArtElement {
   );
 }
 
+export function isArtLayer(value: unknown): value is ArtLayer {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.name === "string" &&
+    Array.isArray(value.elements) &&
+    value.elements.every(isArtElement) &&
+    (value.visible === undefined || typeof value.visible === "boolean") &&
+    (value.opacity === undefined || isFiniteNumber(value.opacity))
+  );
+}
+
 function isArtGenerationResponse(
   value: unknown,
 ): value is ArtGenerationResponse {
-  return (
-    isRecord(value) &&
-    typeof value.algorithm === "string" &&
-    isFiniteNumber(value.seed) &&
-    isFiniteNumber(value.width) &&
-    isFiniteNumber(value.height) &&
-    Array.isArray(value.elements) &&
-    value.elements.every(isArtElement)
-  );
+  if (
+    !(
+      isRecord(value) &&
+      typeof value.algorithm === "string" &&
+      isFiniteNumber(value.seed) &&
+      isFiniteNumber(value.width) &&
+      isFiniteNumber(value.height) &&
+      Array.isArray(value.elements) &&
+      value.elements.every(isArtElement)
+    )
+  ) {
+    return false;
+  }
+  if (value.layers !== undefined) {
+    if (!Array.isArray(value.layers) || !value.layers.every(isArtLayer)) {
+      return false;
+    }
+  }
+  if (
+    value.background_color !== undefined &&
+    value.background_color !== null &&
+    typeof value.background_color !== "string"
+  ) {
+    return false;
+  }
+  return true;
 }
 
 function isTimeoutError(err: unknown): boolean {

@@ -19,12 +19,26 @@ export type Point = components["schemas"]["Point"];
 /** Discriminated union of drawable primitives from `POST /api/v1/generate-art`. */
 export type ArtElement = CircleElement | LineElement | PolygonElement;
 
+/** Named group of drawable elements for layered export (e.g. PSD). */
+export type ArtLayer = components["schemas"]["ArtLayer"];
+
 /** `components.schemas.ArtGenerationRequest` for `POST /api/v1/generate-art`. */
 export type ArtGenerationRequest = components["schemas"]["ArtGenerationRequest"];
 
 /** Successful JSON body of `POST /api/v1/generate-art`. */
 export type ArtGenerationResponse =
   paths["/api/v1/generate-art"]["post"]["responses"][200]["content"]["application/json"];
+
+/**
+ * Frontend composition model used by rendering and (later) PSD export.
+ * Maps from `ArtGenerationResponse` layers + background_color.
+ */
+export interface GeneratedComposition {
+  width: number;
+  height: number;
+  layers: ArtLayer[];
+  backgroundColor: string | null;
+}
 
 /** @deprecated Prefer ArtGenerationResponse — kept for older imports. */
 export type GenerateArtResponse = ArtGenerationResponse;

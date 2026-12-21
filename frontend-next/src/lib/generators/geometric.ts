@@ -1,4 +1,5 @@
-import type { ArtElement, ArtGenerationRequest, Point } from "@/types/art";
+import { partitionGroupsIntoLayers } from "@/lib/composition";
+import type { ArtGenerationRequest, ArtLayer, Point } from "@/types/art";
 import { asFloat, asInt, pickColor } from "./base";
 import type { SeededRng } from "./rng";
 
@@ -25,7 +26,7 @@ function regularPolygon(
 export function generateGeometric(
   request: ArtGenerationRequest,
   rng: SeededRng,
-): ArtElement[] {
+): ArtLayer[] {
   const params = (request.parameters ?? {}) as Record<string, unknown>;
   const minSides = Math.max(3, asInt(params, "min_sides", 3));
   const maxSides = Math.max(minSides, asInt(params, "max_sides", 6));
@@ -35,19 +36,25 @@ export function generateGeometric(
   const height = request.height ?? 600;
   const count = request.num_elements ?? 50;
 
-  const elements: ArtElement[] = [];
+  const groups = [];
   for (let i = 0; i < count; i += 1) {
     const sides = rng.randint(minSides, maxSides);
     const radius = rng.uniform(minSize, maxSize);
     const cx = rng.uniform(radius, Math.max(radius, width - radius));
     const cy = rng.uniform(radius, Math.max(radius, height - radius));
-    elements.push({
-      type: "polygon",
-      points: regularPolygon(cx, cy, radius, sides, rng.uniform(0, TAU)),
-      color: pickColor(rng, params),
-      filled: rng.random() > 0.25,
-      opacity: rng.uniform(0.4, 0.95),
-    });
+    groups.push([
+      {
+        type: "polygon" as const,
+        points: regularPolygon(cx, cy, radius, sides, rng.uniform(0, TAU)),
+        color: pickColor(rng, params),
+        filled: rng.random() > 0.25,
+        opacity: rng.uniform(0.4, 0.95),
+      },
+    ]);
   }
-  return elements;
+
+  return partitionGroupsIntoLayers(groups, {
+    namePrefix: "Shape Group",
+    idPrefix: "shape-group",
+  });
 }

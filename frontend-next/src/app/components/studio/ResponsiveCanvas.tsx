@@ -19,6 +19,8 @@ interface ResponsiveCanvasProps {
   artData: ArtElement[];
   width: number;
   height: number;
+  /** Solid fill behind art; `null` keeps the canvas transparent. */
+  backgroundColor?: string | null;
   /** When true, slowly drifts artwork hues over time (Brian Eno Mode). */
   enoMode?: boolean;
   /** Drag circles / polygons to reposition (circles & geometric only). */
@@ -31,6 +33,7 @@ export default function ResponsiveCanvas({
   artData,
   width,
   height,
+  backgroundColor = null,
   enoMode = false,
   arrangeMode = false,
   onArtDataChange,
@@ -60,7 +63,7 @@ export default function ResponsiveCanvas({
     if (!context || typeof context.clearRect !== "function") return;
 
     if (!enoMode) {
-      renderArt(context, artData, width, height);
+      renderArt(context, artData, width, height, backgroundColor);
       return;
     }
 
@@ -70,13 +73,19 @@ export default function ResponsiveCanvas({
     const tick = (now: number) => {
       const degrees =
         ((now - startedAt) / 1000) * ENO_HUE_DEGREES_PER_SECOND;
-      renderArt(context, shiftArtColors(artData, degrees), width, height);
+      renderArt(
+        context,
+        shiftArtColors(artData, degrees),
+        width,
+        height,
+        backgroundColor,
+      );
       frameId = window.requestAnimationFrame(tick);
     };
 
     frameId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frameId);
-  }, [artData, width, height, enoMode]);
+  }, [artData, width, height, backgroundColor, enoMode]);
 
   const interactive = arrangeMode && !enoMode && Boolean(onArtDataChange);
 
@@ -120,10 +129,10 @@ export default function ResponsiveCanvas({
 
       const context = canvas.getContext("2d");
       if (context && !enoMode) {
-        renderArt(context, next, width, height);
+        renderArt(context, next, width, height, backgroundColor);
       }
     },
-    [enoMode, height, onArtDataChange, width],
+    [backgroundColor, enoMode, height, onArtDataChange, width],
   );
 
   const endDrag = useCallback((event: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -135,8 +144,16 @@ export default function ResponsiveCanvas({
     }
   }, []);
 
+  // Transparent: leave the wrapper clear so the page gradient shows through.
+  // Solid colors still paint onto the canvas for export fidelity.
+  const wrapperStyle =
+    backgroundColor === null ? undefined : { backgroundColor };
+
   return (
-    <div className="w-full overflow-hidden rounded-sm border border-neutral-300 bg-[#333] dark:border-night-border">
+    <div
+      className="w-full overflow-hidden rounded-sm border border-neutral-300 dark:border-night-border"
+      style={wrapperStyle}
+    >
       <canvas
         ref={localRef}
         width={width}

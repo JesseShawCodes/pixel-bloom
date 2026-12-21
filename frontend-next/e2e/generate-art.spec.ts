@@ -1,15 +1,27 @@
 import { test, expect, type Page } from "@playwright/test";
 
+const mockElements = [
+  { type: "circle", x: 120, y: 140, radius: 24, color: "#ff6b9d", opacity: 1 },
+  { type: "circle", x: 320, y: 220, radius: 36, color: "#4ecdc4", opacity: 1 },
+  { type: "circle", x: 500, y: 180, radius: 18, color: "#ffe66d", opacity: 1 },
+];
+
 const mockResponse = {
   algorithm: "circles",
   seed: 99,
   width: 800,
   height: 600,
-  elements: [
-    { type: "circle", x: 120, y: 140, radius: 24, color: "#ff6b9d", opacity: 1 },
-    { type: "circle", x: 320, y: 220, radius: 36, color: "#4ecdc4", opacity: 1 },
-    { type: "circle", x: 500, y: 180, radius: 18, color: "#ffe66d", opacity: 1 },
+  elements: mockElements,
+  layers: [
+    {
+      id: "circle-group-01",
+      name: "Circle Group 01",
+      visible: true,
+      opacity: 1,
+      elements: mockElements,
+    },
   ],
+  background_color: "#333333",
 };
 
 async function mockGenerateArt(
