@@ -20,6 +20,12 @@ describe("buildArtFilename", () => {
     );
   });
 
+  it("supports psd extension", () => {
+    expect(buildArtFilename("geometric", 12, "psd")).toBe(
+      "pixelbloom-geometric-12.psd",
+    );
+  });
+
   it("uses random when seed is non-finite", () => {
     expect(buildArtFilename("particles", Number.NaN, "png")).toBe(
       "pixelbloom-particles-random.png",

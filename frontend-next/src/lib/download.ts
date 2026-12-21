@@ -118,10 +118,12 @@ export async function downloadCanvasPng(
   await downloadBlob(blob, filename);
 }
 
+export type ArtExportExtension = "png" | "svg" | "psd";
+
 export function buildArtFilename(
   algorithm: string,
   seed: number | null | undefined,
-  extension: "png" | "svg",
+  extension: ArtExportExtension,
 ): string {
   const seedPart =
     typeof seed === "number" && Number.isFinite(seed) ? String(seed) : "random";

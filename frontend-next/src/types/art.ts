@@ -30,7 +30,7 @@ export type ArtGenerationResponse =
   paths["/api/v1/generate-art"]["post"]["responses"][200]["content"]["application/json"];
 
 /**
- * Frontend composition model used by rendering and (later) PSD export.
+ * Frontend composition model used by rendering and layered PSD export.
  * Maps from `ArtGenerationResponse` layers + background_color.
  */
 export interface GeneratedComposition {

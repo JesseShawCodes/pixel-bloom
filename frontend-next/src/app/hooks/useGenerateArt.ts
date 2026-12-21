@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { generateArt } from "@/lib/api";
-import { compositionFromResponse } from "@/lib/composition";
+import {
+  compositionFromResponse,
+  remapCompositionElements,
+} from "@/lib/composition";
 import type { GenerationEngine } from "@/lib/generationEngine";
 import { generateArtLocal } from "@/lib/generators/client";
 import type {
@@ -164,6 +167,18 @@ export function useGenerateArt(params: GenerateParams) {
       layoutLockedRef.current = true;
       setLayoutLocked(true);
       setArtData(elements);
+      setComposition((prev) =>
+        prev
+          ? remapCompositionElements(prev, elements)
+          : compositionFromResponse({
+              algorithm: paramsRef.current.algorithm,
+              seed: seed ?? lastSeedRef.current ?? 0,
+              width: paramsRef.current.width,
+              height: paramsRef.current.height,
+              elements,
+              background_color: null,
+            }),
+      );
       if (seed !== undefined) setLastSeed(seed);
       setLoading(false);
       setError(null);
@@ -175,6 +190,9 @@ export function useGenerateArt(params: GenerateParams) {
     layoutLockedRef.current = true;
     setLayoutLocked(true);
     setArtData(elements);
+    setComposition((prev) =>
+      prev ? remapCompositionElements(prev, elements) : prev,
+    );
   }, []);
 
   const clearLayoutLock = useCallback(() => {

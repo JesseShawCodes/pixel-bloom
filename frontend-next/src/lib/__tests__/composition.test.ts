@@ -3,6 +3,7 @@ import {
   flattenComposition,
   flattenLayers,
   partitionGroupsIntoLayers,
+  remapCompositionElements,
 } from "../composition";
 import type { ArtElement, ArtGenerationResponse } from "@/types/art";
 
@@ -131,5 +132,54 @@ describe("compositionFromResponse", () => {
     expect(composition.layers[0]?.name).toBe("Elements 01");
     expect(composition.backgroundColor).toBeNull();
     expect(flattenComposition(composition)).toEqual(response.elements);
+  });
+});
+
+describe("remapCompositionElements", () => {
+  it("keeps layer buckets when element counts match", () => {
+    const base = compositionFromResponse({
+      algorithm: "circles",
+      seed: 1,
+      width: 100,
+      height: 80,
+      elements: [circle(1), circle(2), circle(3)],
+      layers: partitionGroupsIntoLayers(
+        [[circle(1)], [circle(2)], [circle(3)]],
+        {
+          namePrefix: "Circle Group",
+          idPrefix: "circle-group",
+          targetLayers: 3,
+        },
+      ),
+      background_color: "#333333",
+    });
+
+    const moved = [circle(10), circle(20), circle(30)];
+    const remapped = remapCompositionElements(base, moved);
+
+    expect(remapped.layers).toHaveLength(3);
+    expect(remapped.layers[0]?.elements).toEqual([circle(10)]);
+    expect(remapped.layers[2]?.elements).toEqual([circle(30)]);
+  });
+
+  it("falls back to a single layer when counts diverge", () => {
+    const base = compositionFromResponse({
+      algorithm: "circles",
+      seed: 1,
+      width: 50,
+      height: 50,
+      elements: [circle(1), circle(2)],
+      layers: partitionGroupsIntoLayers([[circle(1)], [circle(2)]], {
+        namePrefix: "Circle Group",
+        idPrefix: "circle-group",
+        targetLayers: 2,
+      }),
+      background_color: "#333333",
+    });
+
+    const remapped = remapCompositionElements(base, [circle(9)]);
+    expect(remapped.layers).toHaveLength(1);
+    expect(remapped.layers[0]?.name).toBe("Elements 01");
+    expect(remapped.layers[0]?.elements).toEqual([circle(9)]);
   });
 });
