@@ -73,6 +73,7 @@ export default function Home() {
 
   const {
     artData,
+    composition,
     loading,
     error,
     lastSeed,
@@ -195,8 +196,8 @@ export default function Home() {
       <div className="py-6">
         <p className="mb-6 max-w-xl text-sm text-neutral-600 dark:text-night-text">
           Tweak parameters live, lock a seed to refine a composition, and export
-          as PNG or SVG. Local mode keeps the UI snappy via a Web Worker; Server
-          mode uses the Python backend.
+          as PNG, SVG, or layered PSD for Procreate. Local mode keeps the UI
+          snappy via a Web Worker; Server mode uses the Python backend.
         </p>
 
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
@@ -269,6 +270,7 @@ export default function Home() {
             onResetLayout={resetLayout}
             canvasRef={canvasRef}
             artData={artData}
+            composition={composition}
           />
         </div>
 

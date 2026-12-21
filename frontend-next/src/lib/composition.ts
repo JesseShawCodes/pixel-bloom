@@ -125,3 +125,37 @@ export function compositionFromResponse(
         : response.background_color,
   };
 }
+
+/**
+ * Re-seat a flat element list into existing layer buckets (arrange mode).
+ * Falls back to a single layer when counts no longer align.
+ */
+export function remapCompositionElements(
+  composition: GeneratedComposition,
+  elements: ArtElement[],
+): GeneratedComposition {
+  let offset = 0;
+  const layers = composition.layers.map((layer) => {
+    const count = layer.elements?.length ?? 0;
+    const slice = elements.slice(offset, offset + count);
+    offset += count;
+    return { ...layer, elements: slice };
+  });
+
+  if (offset !== elements.length) {
+    return {
+      ...composition,
+      layers: [
+        {
+          id: "elements-01",
+          name: "Elements 01",
+          visible: true,
+          opacity: 1,
+          elements,
+        },
+      ],
+    };
+  }
+
+  return { ...composition, layers };
+}

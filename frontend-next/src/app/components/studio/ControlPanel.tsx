@@ -10,7 +10,12 @@ import {
   type GenerationEngine,
 } from "@/lib/generationEngine";
 import type { PaletteId } from "@/lib/palettes";
-import { ALGORITHMS, type Algorithm, type ArtElement } from "@/types/art";
+import {
+  ALGORITHMS,
+  type Algorithm,
+  type ArtElement,
+  type GeneratedComposition,
+} from "@/types/art";
 
 interface ControlPanelProps {
   algorithm: Algorithm;
@@ -54,6 +59,7 @@ interface ControlPanelProps {
   onResetLayout: () => void;
   canvasRef: RefObject<HTMLCanvasElement | null>;
   artData: ArtElement[];
+  composition: GeneratedComposition | null;
 }
 
 export default function ControlPanel({
@@ -97,6 +103,7 @@ export default function ControlPanel({
   onResetLayout,
   canvasRef,
   artData,
+  composition,
 }: ControlPanelProps) {
   return (
     <aside className="w-full shrink-0 lg:w-80 xl:w-96">
@@ -354,6 +361,7 @@ export default function ControlPanel({
         <ExportMenu
           canvasRef={canvasRef}
           artData={artData}
+          composition={composition}
           algorithm={algorithm}
           seed={lastSeed}
           width={width}

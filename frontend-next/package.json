@@ -11,7 +11,6 @@
     "test:coverage": "jest --coverage",
     "test:e2e": "npm run build && playwright test",
     "test:e2e:ui": "playwright test --ui",
-
     "typecheck": "tsc --noEmit",
     "generate:api": "node scripts/generate-api-types.mjs",
     "check:api": "npm run generate:api && git diff --exit-code -- openapi/openapi.json src/types/openapi.d.ts"
@@ -21,6 +20,7 @@
     "@fortawesome/free-brands-svg-icons": "^7.3.1",
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "@fortawesome/react-fontawesome": "^3.5.0",
+    "ag-psd": "^34.2.8",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
