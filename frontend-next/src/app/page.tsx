@@ -195,9 +195,10 @@ export default function Home() {
     <div className="mx-auto w-full max-w-7xl px-4">
       <div className="py-6">
         <p className="mb-6 max-w-xl text-sm text-neutral-600 dark:text-night-text">
-          Tweak parameters live, lock a seed to refine a composition, and export
-          as PNG, SVG, or layered PSD for Procreate. Local mode keeps the UI
-          snappy via a Web Worker; Server mode uses the Python backend.
+          Tweak parameters live, lock a seed to refine a composition, then open
+          Export artwork for PNG, SVG, or layered PSD (Procreate). Local mode
+          keeps the UI snappy via a Web Worker; Server mode uses the Python
+          backend.
         </p>
 
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start">

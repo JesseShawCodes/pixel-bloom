@@ -2,6 +2,17 @@ import '@testing-library/jest-dom'
 
 process.env.NEXT_PUBLIC_API_URL = 'http://localhost:8000'
 
+// jsdom does not implement <dialog> modal methods.
+if (typeof HTMLDialogElement !== "undefined") {
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+}
+
 global.fetch = jest.fn(() =>
   Promise.resolve({
     ok: true,

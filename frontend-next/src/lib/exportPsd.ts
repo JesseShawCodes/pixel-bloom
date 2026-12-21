@@ -10,6 +10,8 @@ export interface CompositionToPsdOptions {
   includeBackgroundLayer?: boolean;
   /** When true, export hidden art layers as hidden PSD layers. Default false. */
   includeHiddenLayers?: boolean;
+  /** When true (default), keep generator layer names; otherwise Layer 01… */
+  includeLayerNames?: boolean;
 }
 
 function createCanvas(width: number, height: number): HTMLCanvasElement {
@@ -80,6 +82,7 @@ export function compositionToPsdDocument(
     backgroundColor = composition.backgroundColor,
     includeBackgroundLayer = true,
     includeHiddenLayers = false,
+    includeLayerNames = true,
   } = options;
 
   const { width, height } = composition;
@@ -88,6 +91,7 @@ export function compositionToPsdDocument(
   }
 
   const children: Layer[] = [];
+  let artLayerIndex = 0;
 
   if (includeBackgroundLayer && backgroundColor !== null) {
     children.push({
@@ -97,8 +101,11 @@ export function compositionToPsdDocument(
   }
 
   for (const layer of layersForExport(composition, includeHiddenLayers)) {
+    artLayerIndex += 1;
     children.push({
-      name: layer.name,
+      name: includeLayerNames
+        ? layer.name
+        : `Layer ${String(artLayerIndex).padStart(2, "0")}`,
       hidden: layer.visible === false,
       canvas: renderArtLayerCanvas(layer, width, height),
     });
