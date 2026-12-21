@@ -105,6 +105,11 @@ lint-backend: ## Ruff the backend
 	@test -x $(VENV)/bin/ruff || $(MAKE) setup-backend
 	cd $(BACKEND_DIR) && $(VENV)/bin/ruff check app tests
 
+.PHONY: lint-backend-fix
+lint-backend-fix: ## Ruff the backend and fix errors
+	@test -x $(VENV)/bin/ruff || $(MAKE) setup-backend
+	cd $(BACKEND_DIR) && $(VENV)/bin/ruff check --fix app tests
+
 .PHONY: lint-frontend
 lint-frontend: ## ESLint the frontend
 	npm --prefix $(FRONTEND_DIR) run lint

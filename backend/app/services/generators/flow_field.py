@@ -3,7 +3,12 @@ from __future__ import annotations
 import math
 import random
 
-from app.schemas.generation import ArtElement, ArtGenerationRequest, ArtLayer, LineElement
+from app.schemas.generation import (
+    ArtElement,
+    ArtGenerationRequest,
+    ArtLayer,
+    LineElement,
+)
 from app.services.generators.base import as_float, as_int, clamp, pick_color
 from app.services.generators.layers import partition_groups_into_layers
 
