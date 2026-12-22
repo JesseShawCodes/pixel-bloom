@@ -18,7 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "httpx",
+    "httpx2>=2.18",
     "pytest",
     "pytest-cov",
     "ruff",

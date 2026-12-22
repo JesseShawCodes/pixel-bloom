@@ -68,7 +68,7 @@ Docker installs from the lockfile, then the app with `--no-deps`.
 ## Tests / quality
 
 ```bash
-pytest          # unit + API tests (httpx TestClient)
+pytest          # unit + API tests (Starlette TestClient; dev uses httpx2)
 ruff check app tests
 mypy app
 ```
