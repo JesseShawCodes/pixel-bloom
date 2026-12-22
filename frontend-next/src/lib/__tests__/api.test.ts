@@ -120,11 +120,30 @@ describe("generateArt", () => {
   });
 
   it("throws an ApiError on a non-OK response", async () => {
-    mockFetchResponse(null, false, 500);
+    jest.mocked(global.fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      headers: new Headers({ "content-type": "application/json" }),
+      json: () => Promise.resolve({ detail: "boom" }),
+    } as Response);
 
     await expect(generateArt(request)).rejects.toMatchObject({
       name: "ApiError",
       status: 500,
+      message: expect.stringMatching(/HTTP 500[\s\S]*Detail: boom/),
+    });
+  });
+
+  it("wraps network failures with the request URL and recovery hints", async () => {
+    jest
+      .mocked(global.fetch)
+      .mockRejectedValueOnce(new TypeError("Load failed"));
+
+    await expect(generateArt(request)).rejects.toMatchObject({
+      name: "ApiError",
+      message: expect.stringMatching(
+        /Could not reach the art API \(Load failed\)[\s\S]*POST http:\/\/localhost:8000\/api\/v1\/generate-art[\s\S]*CORS/,
+      ),
     });
   });
 

@@ -16,6 +16,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    readonly url?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -180,43 +181,132 @@ function isTimeoutError(err: unknown): boolean {
   );
 }
 
+function isAbortError(err: unknown): boolean {
+  return (
+    (err instanceof DOMException && err.name === "AbortError") ||
+    (err instanceof Error && err.name === "AbortError")
+  );
+}
+
+function errorMessage(err: unknown): string {
+  if (err instanceof Error && err.message.trim()) return err.message.trim();
+  if (typeof err === "string" && err.trim()) return err.trim();
+  return "Unknown network error";
+}
+
+/** Human-readable detail from a FastAPI-style JSON error body, when present. */
+export async function readHttpErrorDetail(
+  response: Response,
+): Promise<string | null> {
+  const contentType = response.headers.get("content-type") ?? "";
+  try {
+    if (contentType.includes("application/json")) {
+      const body: unknown = await response.json();
+      if (!isRecord(body) || body.detail === undefined) return null;
+      if (typeof body.detail === "string") return body.detail;
+      try {
+        return JSON.stringify(body.detail);
+      } catch {
+        return String(body.detail);
+      }
+    }
+    const text = (await response.text()).trim();
+    return text.length > 0 ? text.slice(0, 400) : null;
+  } catch {
+    return null;
+  }
+}
+
+function networkFailureError(err: unknown, url: string): ApiError {
+  const raw = errorMessage(err);
+  return new ApiError(
+    [
+      `Could not reach the art API (${raw}).`,
+      `Request: POST ${url}`,
+      "• Check that the backend is running and reachable from this device/network.",
+      "• Verify NEXT_PUBLIC_API_URL matches the backend origin (scheme + host + port).",
+      "• If the API is on another host, confirm CORS allows this site's origin.",
+    ].join("\n"),
+    undefined,
+    url,
+  );
+}
+
+function httpFailureError(
+  status: number,
+  url: string,
+  detail: string | null,
+): ApiError {
+  const statusLine = `Art API returned HTTP ${status}.`;
+  const detailLine = detail ? `Detail: ${detail}` : null;
+  const requestLine = `Request: POST ${url}`;
+  return new ApiError(
+    [statusLine, detailLine, requestLine].filter(Boolean).join("\n"),
+    status,
+    url,
+  );
+}
+
 /** Calls `POST /api/v1/generate-art` and validates the response shape at runtime. */
 export async function generateArt(
   request: ArtGenerationRequest,
   signal?: AbortSignal,
   timeoutMs: number = getTimeoutMs(),
 ): Promise<ArtGenerationResponse> {
+  const url = apiUrl("/generate-art");
   let response: Response;
   try {
-    response = await fetch(apiUrl("/generate-art"), {
+    response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(request),
       signal: mergeSignals(signal, timeoutMs),
     });
   } catch (err) {
+    if (isAbortError(err)) throw err;
     if (isTimeoutError(err)) {
-      throw new ApiError(`Request timed out after ${timeoutMs}ms`);
+      throw new ApiError(
+        [
+          `Request timed out after ${timeoutMs}ms.`,
+          `Request: POST ${url}`,
+          "• The backend may be overloaded, unreachable, or blocked by the network.",
+        ].join("\n"),
+        undefined,
+        url,
+      );
     }
-    throw err;
+    throw networkFailureError(err, url);
   }
 
   if (!response.ok) {
-    throw new ApiError(
-      `HTTP error! status: ${response.status}`,
-      response.status,
-    );
+    const detail = await readHttpErrorDetail(response);
+    throw httpFailureError(response.status, url, detail);
   }
 
   let data: unknown;
   try {
     data = await response.json();
   } catch {
-    throw new ApiError("Invalid JSON response from /api/v1/generate-art");
+    throw new ApiError(
+      [
+        "Invalid JSON response from /api/v1/generate-art.",
+        `Request: POST ${url}`,
+      ].join("\n"),
+      response.status,
+      url,
+    );
   }
 
   if (!isArtGenerationResponse(data)) {
-    throw new ApiError("Unexpected response shape from /api/v1/generate-art");
+    throw new ApiError(
+      [
+        "Unexpected response shape from /api/v1/generate-art.",
+        `Request: POST ${url}`,
+        "• The backend may be an older version, or a proxy returned HTML/JSON that is not art data.",
+      ].join("\n"),
+      response.status,
+      url,
+    );
   }
   return data;
 }

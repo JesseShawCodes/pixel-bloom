@@ -373,7 +373,7 @@ export default function ControlPanel({
         {error && (
           <p
             role="alert"
-            className="mt-3 text-sm text-bloom dark:text-bloom-pink"
+            className="mt-3 whitespace-pre-line break-words rounded-md border border-bloom/30 bg-bloom-white/80 px-3 py-2 text-sm text-bloom dark:border-bloom-pink/40 dark:bg-night-raised dark:text-bloom-pink"
           >
             {error}
           </p>

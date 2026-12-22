@@ -119,7 +119,11 @@ export function useGenerateArt(params: GenerateParams) {
     } catch (err) {
       if (controller.signal.aborted || isAbortError(err)) return;
       console.error("Error fetching art:", err);
-      setError(err instanceof Error ? err.message : "Failed to generate art");
+      const message =
+        err instanceof Error && err.message.trim()
+          ? err.message
+          : "Failed to generate art";
+      setError(message);
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
