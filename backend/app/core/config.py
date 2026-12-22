@@ -29,6 +29,8 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:3000"]
     )
 
+    backend_cors_origins_regex: str | None = None
+
     @field_validator("environment", mode="before")
     @classmethod
     def normalize_environment(cls, value: Any) -> Any:
