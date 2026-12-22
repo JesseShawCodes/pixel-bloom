@@ -136,8 +136,7 @@ export default function ExportDialog({
   const canExportPsd = Boolean(composition && composition.layers.length > 0);
   const exportDisabled =
     exporting ||
-    (settings.format === "png" && artData.length === 0 && !canvasRef.current) ||
-    (settings.format === "svg" && artData.length === 0) ||
+    (settings.format !== "psd" && artData.length === 0) ||
     (isPsd && !canExportPsd);
 
   const exportLabel = exporting
