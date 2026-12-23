@@ -26,6 +26,12 @@ def netlify_deploy_preview_cors_regex(origin: str) -> str | None:
     return rf"https://.*--{re.escape(site)}\.netlify\.app"
 
 
+def is_loopback_origin(origin: str) -> bool:
+    """Return True when the origin points at localhost / loopback."""
+    host = (urlparse(origin.strip().rstrip("/")).hostname or "").lower()
+    return host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".localhost")
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -110,9 +116,19 @@ class Settings(BaseSettings):
 
         # Merge FRONTEND_URL into the allow-list so a single env var can cover
         # the primary site (still requires an explicit list in production above).
+        # Never auto-merge loopback FRONTEND_URL in production — the field
+        # defaults to http://localhost:3000, which would silently widen CORS
+        # when only BACKEND_CORS_ORIGINS is set for a live deploy.
         frontend = self.frontend_url.strip().rstrip("/")
         origins = [origin.strip().rstrip("/") for origin in self.backend_cors_origins]
-        if frontend and frontend not in origins:
+        merge_frontend = bool(frontend) and frontend not in origins
+        if (
+            merge_frontend
+            and self.environment == "production"
+            and is_loopback_origin(frontend)
+        ):
+            merge_frontend = False
+        if merge_frontend:
             origins.append(frontend)
         self.backend_cors_origins = origins
 

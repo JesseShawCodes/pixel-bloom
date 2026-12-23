@@ -61,6 +61,7 @@ export default function ExportDialog({
   backgroundColor,
 }: ExportDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const exportingRef = useRef(false);
   const titleId = useId();
   const [settings, setSettings] = useState<ExportSettings>(() =>
     defaultExportSettings(backgroundColor),
@@ -107,7 +108,9 @@ export default function ExportDialog({
   };
 
   const handleExport = async () => {
-    if (exporting) return;
+    // Ref lock: React state alone can miss a double-click before re-render.
+    if (exportingRef.current || exporting) return;
+    exportingRef.current = true;
     setError(null);
     setExporting(true);
     try {
@@ -127,6 +130,7 @@ export default function ExportDialog({
       console.error("Export failed:", err);
       setError(err instanceof Error ? err.message : "Export failed");
     } finally {
+      exportingRef.current = false;
       setExporting(false);
     }
   };

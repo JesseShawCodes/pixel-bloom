@@ -125,4 +125,47 @@ describe("ExportDialog", () => {
       expect(onClose).toHaveBeenCalled();
     });
   });
+
+  it("ignores a second export click while the first is in flight", async () => {
+    const { runExport } = jest.requireMock("../../../../lib/runExport") as {
+      runExport: jest.Mock;
+    };
+    let resolveExport: (() => void) | undefined;
+    runExport.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveExport = resolve;
+        }),
+    );
+
+    const onClose = jest.fn();
+    const canvasRef = createRef<HTMLCanvasElement | null>();
+
+    render(
+      <ExportDialog
+        open
+        onClose={onClose}
+        canvasRef={canvasRef}
+        artData={artData}
+        composition={composition}
+        algorithm="circles"
+        seed={9}
+        width={100}
+        height={80}
+        backgroundColor={null}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: /PNG/i }));
+    const exportButton = screen.getByRole("button", { name: /Export PNG/i });
+    fireEvent.click(exportButton);
+    fireEvent.click(exportButton);
+
+    expect(runExport).toHaveBeenCalledTimes(1);
+
+    resolveExport?.();
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
 });

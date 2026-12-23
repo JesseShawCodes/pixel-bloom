@@ -118,6 +118,39 @@ def test_production_does_not_auto_derive_netlify_preview_regex(
     assert settings.backend_cors_origins_regex is None
 
 
+def test_production_does_not_merge_default_localhost_frontend_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("FRONTEND_URL", "http://localhost:3000")
+    monkeypatch.setenv(
+        "BACKEND_CORS_ORIGINS",
+        "https://pixel-bloom.netlify.app",
+    )
+
+    settings = Settings(_env_file=None)
+
+    assert settings.backend_cors_origins == ["https://pixel-bloom.netlify.app"]
+
+
+def test_production_still_merges_non_loopback_frontend_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("FRONTEND_URL", "https://pixel-bloom.netlify.app")
+    monkeypatch.setenv(
+        "BACKEND_CORS_ORIGINS",
+        "https://api-allowed.example.com",
+    )
+
+    settings = Settings(_env_file=None)
+
+    assert settings.backend_cors_origins == [
+        "https://api-allowed.example.com",
+        "https://pixel-bloom.netlify.app",
+    ]
+
+
 def test_production_requires_cors_origins(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("BACKEND_CORS_ORIGINS", "")
