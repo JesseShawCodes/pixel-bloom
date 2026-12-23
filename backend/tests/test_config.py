@@ -47,6 +47,21 @@ def test_default_cors_is_localhost_only(monkeypatch: pytest.MonkeyPatch) -> None
     assert settings.backend_cors_origins == ["http://localhost:3000"]
 
 
+def test_frontend_url_is_merged_into_cors_origins(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "staging")
+    monkeypatch.setenv("FRONTEND_URL", "https://pixel-bloom.netlify.app")
+    monkeypatch.setenv("BACKEND_CORS_ORIGINS", "http://localhost:3000")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.backend_cors_origins == [
+        "http://localhost:3000",
+        "https://pixel-bloom.netlify.app",
+    ]
+
+
 def test_production_requires_cors_origins(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("BACKEND_CORS_ORIGINS", "")

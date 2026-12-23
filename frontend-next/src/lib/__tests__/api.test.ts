@@ -142,7 +142,7 @@ describe("generateArt", () => {
     await expect(generateArt(request)).rejects.toMatchObject({
       name: "ApiError",
       message: expect.stringMatching(
-        /Could not reach the art API \(Load failed\)[\s\S]*POST http:\/\/localhost:8000\/api\/v1\/generate-art[\s\S]*CORS/,
+        /Could not reach the art API \(Load failed\)[\s\S]*POST http:\/\/localhost:8000\/api\/v1\/generate-art[\s\S]*BACKEND_CORS_ORIGINS/,
       ),
     });
   });

@@ -60,7 +60,7 @@ class Settings(BaseSettings):
         return value
 
     @model_validator(mode="after")
-    def validate_production_cors(self) -> "Settings":
+    def validate_and_normalize_cors(self) -> "Settings":
         if self.environment == "production":
             if not self.backend_cors_origins:
                 raise ValueError(
@@ -72,6 +72,14 @@ class Settings(BaseSettings):
                     "Wildcard CORS origin '*' is not allowed when "
                     "ENVIRONMENT=production"
                 )
+
+        # Merge FRONTEND_URL into the allow-list so a single env var can cover
+        # the primary site (still requires an explicit list in production above).
+        frontend = self.frontend_url.strip().rstrip("/")
+        origins = [origin.strip().rstrip("/") for origin in self.backend_cors_origins]
+        if frontend and frontend not in origins:
+            origins.append(frontend)
+        self.backend_cors_origins = origins
         return self
 
     @property

@@ -34,8 +34,9 @@ Settings are loaded via Pydantic Settings from environment variables / `.env`:
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `ENVIRONMENT` | `development` | `development`, `staging`, `production`, or `test` |
-| `FRONTEND_URL` | `http://localhost:3000` | Frontend origin (informational) |
+| `FRONTEND_URL` | `http://localhost:3000` | Primary frontend origin (also merged into the CORS allow-list) |
 | `BACKEND_CORS_ORIGINS` | `http://localhost:3000` | Comma-separated or JSON allow-list (required + no `*` in production) |
+| `BACKEND_CORS_ORIGINS_REGEX` | unset | Optional regex for extra Origins (Netlify deploy previews, etc.) |
 | `LOG_LEVEL` | `INFO` | Root log level |
 | `LOG_JSON` | auto | Force JSON logs (`true`/`false`); defaults on in staging/production |
 | `REQUEST_TIMEOUT_SECONDS` | `30` | Documented client/server soft timeout budget |

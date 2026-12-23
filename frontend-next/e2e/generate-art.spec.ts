@@ -125,7 +125,7 @@ test("surfaces an API error in server mode", async ({ page }) => {
   await selectServerEngine(page);
 
   await expect(page.locator("main p[role='alert']")).toHaveText(
-    /HTTP error! status: 500/,
+    /Art API returned HTTP 500./,
   );
 });
 

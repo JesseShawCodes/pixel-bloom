@@ -225,7 +225,7 @@ function networkFailureError(err: unknown, url: string): ApiError {
       `Request: POST ${url}`,
       "• Check that the backend is running and reachable from this device/network.",
       "• Verify NEXT_PUBLIC_API_URL matches the backend origin (scheme + host + port).",
-      "• If the API is on another host, confirm CORS allows this site's origin.",
+      "• If the API is on another host, add this page's Origin to BACKEND_CORS_ORIGINS (or BACKEND_CORS_ORIGINS_REGEX for Netlify deploy previews).",
     ].join("\n"),
     undefined,
     url,
