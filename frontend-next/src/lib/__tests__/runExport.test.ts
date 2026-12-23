@@ -124,6 +124,7 @@ describe("runExport", () => {
         includeBackgroundLayer: true,
         includeHiddenLayers: true,
         includeLayerNames: false,
+        enforceMemoryBudget: true,
       },
     );
     expect(downloadBlob).toHaveBeenCalled();
