@@ -28,7 +28,10 @@ DROP = {
     "librt",
     "ast-serialize",
     "httpx",
+    "httpx2",
     "httpcore",
+    "httpcore2",
+    "truststore",
 }
 
 

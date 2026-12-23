@@ -108,10 +108,7 @@ describe("Home", () => {
     expect(screen.getByLabelText(/Color palette/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Brian Eno Mode/i)).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Download PNG/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Download SVG/i }),
+      screen.getByRole("button", { name: /Export artwork/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: /Gallery/i }),

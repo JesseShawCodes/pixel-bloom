@@ -22,42 +22,17 @@ const composition: GeneratedComposition = {
   ],
 };
 
-jest.mock("../../../../lib/exportPsd", () => ({
-  compositionToPsdBlob: jest.fn(
-    () => new Blob(["psd"], { type: "image/vnd.adobe.photoshop" }),
-  ),
+jest.mock("../../../../lib/runExport", () => ({
+  runExport: jest.fn(() => Promise.resolve()),
 }));
 
 describe("ExportMenu", () => {
   afterEach(() => {
-    jest.restoreAllMocks();
+    jest.clearAllMocks();
   });
 
-  it("downloads PNG from the canvas", async () => {
-    const blob = new Blob(["png"], { type: "image/png" });
-    const toBlob = jest.fn((cb: BlobCallback) => {
-      cb(blob);
-    });
+  it("opens the export dialog", () => {
     const canvasRef = createRef<HTMLCanvasElement | null>();
-    canvasRef.current = {
-      toBlob,
-    } as unknown as HTMLCanvasElement;
-
-    const createObjectURL = jest.fn(() => "blob:png");
-    Object.defineProperty(URL, "createObjectURL", {
-      configurable: true,
-      writable: true,
-      value: createObjectURL,
-    });
-    Object.defineProperty(URL, "revokeObjectURL", {
-      configurable: true,
-      writable: true,
-      value: jest.fn(),
-    });
-    const clickSpy = jest
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(() => {});
-
     render(
       <ExportMenu
         canvasRef={canvasRef}
@@ -70,115 +45,18 @@ describe("ExportMenu", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Download PNG/i }));
-
-    await waitFor(() => {
-      expect(toBlob).toHaveBeenCalled();
-      expect(clickSpy).toHaveBeenCalled();
-    });
+    fireEvent.click(screen.getByRole("button", { name: /Export artwork/i }));
+    expect(
+      screen.getByRole("heading", { name: /Export artwork/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Pixel Bloom · Export settings/i)).toBeInTheDocument();
   });
 
-  it("does nothing for PNG when canvas is missing", async () => {
-    const canvasRef = createRef<HTMLCanvasElement | null>();
-    const clickSpy = jest
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(() => {});
-
-    render(
-      <ExportMenu
-        canvasRef={canvasRef}
-        artData={artData}
-        composition={composition}
-        algorithm="circles"
-        seed={1}
-        width={100}
-        height={80}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: /Download PNG/i }));
-    await waitFor(() => {
-      expect(clickSpy).not.toHaveBeenCalled();
-    });
-  });
-
-  it("downloads SVG via downloadTextFile", async () => {
-    const canvasRef = createRef<HTMLCanvasElement | null>();
-    const createObjectURL = jest.fn(() => "blob:svg");
-    const revokeObjectURL = jest.fn();
-    Object.defineProperty(URL, "createObjectURL", {
-      configurable: true,
-      writable: true,
-      value: createObjectURL,
-    });
-    Object.defineProperty(URL, "revokeObjectURL", {
-      configurable: true,
-      writable: true,
-      value: revokeObjectURL,
-    });
-    const clickSpy = jest
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(() => {});
-
-    render(
-      <ExportMenu
-        canvasRef={canvasRef}
-        artData={artData}
-        composition={composition}
-        algorithm="circles"
-        seed={7}
-        width={100}
-        height={80}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: /Download SVG/i }));
-
-    await waitFor(() => {
-      expect(createObjectURL).toHaveBeenCalled();
-      expect(clickSpy).toHaveBeenCalled();
-    });
-  });
-
-  it("disables SVG when there is no art", () => {
-    const canvasRef = createRef<HTMLCanvasElement | null>();
-    render(
-      <ExportMenu
-        canvasRef={canvasRef}
-        artData={[]}
-        composition={null}
-        algorithm="circles"
-        seed={null}
-        width={100}
-        height={80}
-      />,
-    );
-
-    expect(screen.getByRole("button", { name: /Download SVG/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /Download PSD/i })).toBeDisabled();
-  });
-
-  it("downloads PSD from the composition", async () => {
-    const { compositionToPsdBlob } = jest.requireMock(
-      "../../../../lib/exportPsd",
-    ) as {
-      compositionToPsdBlob: jest.Mock;
+  it("exports PSD from the dialog with selected format", async () => {
+    const { runExport } = jest.requireMock("../../../../lib/runExport") as {
+      runExport: jest.Mock;
     };
     const canvasRef = createRef<HTMLCanvasElement | null>();
-    const createObjectURL = jest.fn(() => "blob:psd");
-    Object.defineProperty(URL, "createObjectURL", {
-      configurable: true,
-      writable: true,
-      value: createObjectURL,
-    });
-    Object.defineProperty(URL, "revokeObjectURL", {
-      configurable: true,
-      writable: true,
-      value: jest.fn(),
-    });
-    const clickSpy = jest
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(() => {});
 
     render(
       <ExportMenu
@@ -193,11 +71,37 @@ describe("ExportMenu", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Download PSD/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Export artwork/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Export PSD/i }));
 
     await waitFor(() => {
-      expect(compositionToPsdBlob).toHaveBeenCalled();
-      expect(clickSpy).toHaveBeenCalled();
+      expect(runExport).toHaveBeenCalledWith(
+        expect.objectContaining({
+          settings: expect.objectContaining({ format: "psd" }),
+          algorithm: "circles",
+          seed: 42,
+        }),
+      );
     });
+  });
+
+  it("disables the trigger while loading", () => {
+    const canvasRef = createRef<HTMLCanvasElement | null>();
+    render(
+      <ExportMenu
+        canvasRef={canvasRef}
+        artData={artData}
+        composition={composition}
+        algorithm="circles"
+        seed={1}
+        width={100}
+        height={80}
+        disabled
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /Export artwork/i }),
+    ).toBeDisabled();
   });
 });

@@ -34,8 +34,9 @@ Settings are loaded via Pydantic Settings from environment variables / `.env`:
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `ENVIRONMENT` | `development` | `development`, `staging`, `production`, or `test` |
-| `FRONTEND_URL` | `http://localhost:3000` | Frontend origin (informational) |
+| `FRONTEND_URL` | `http://localhost:3000` | Primary frontend origin (merged into the CORS allow-list; loopback values are not merged when `ENVIRONMENT=production`) |
 | `BACKEND_CORS_ORIGINS` | `http://localhost:3000` | Comma-separated or JSON allow-list (required + no `*` in production) |
+| `BACKEND_CORS_ORIGINS_REGEX` | unset | Optional regex for extra Origins. On `staging`, if unset and `FRONTEND_URL` is a Netlify site (`https://{site}.netlify.app`), deploy previews (`https://*--{site}.netlify.app`) are allowed automatically. Do not wrap the value in quotes. |
 | `LOG_LEVEL` | `INFO` | Root log level |
 | `LOG_JSON` | auto | Force JSON logs (`true`/`false`); defaults on in staging/production |
 | `REQUEST_TIMEOUT_SECONDS` | `30` | Documented client/server soft timeout budget |
@@ -68,7 +69,7 @@ Docker installs from the lockfile, then the app with `--no-deps`.
 ## Tests / quality
 
 ```bash
-pytest          # unit + API tests (httpx TestClient)
+pytest          # unit + API tests (Starlette TestClient; dev uses httpx2)
 ruff check app tests
 mypy app
 ```

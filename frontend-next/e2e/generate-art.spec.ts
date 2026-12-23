@@ -70,8 +70,7 @@ test("loads studio controls and canvas on the home page", async ({ page }) => {
   await expect(page.getByLabel("Color palette")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Generate$/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /Regenerate/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Download PNG/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Download SVG/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Export artwork/i })).toBeVisible();
   await expect(page.locator("canvas")).toBeVisible();
 });
 
@@ -126,7 +125,7 @@ test("surfaces an API error in server mode", async ({ page }) => {
   await selectServerEngine(page);
 
   await expect(page.locator("main p[role='alert']")).toHaveText(
-    /HTTP error! status: 500/,
+    /Art API returned HTTP 500./,
   );
 });
 

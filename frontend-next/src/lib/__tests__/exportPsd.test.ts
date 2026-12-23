@@ -85,6 +85,18 @@ describe("exportPsd", () => {
     ]);
   });
 
+  it("uses generic layer names when includeLayerNames is false", () => {
+    const psd = compositionToPsdDocument(composition, {
+      includeLayerNames: false,
+      includeBackgroundLayer: false,
+      backgroundColor: null,
+    });
+    expect(psd.children?.map((layer) => layer.name)).toEqual([
+      "Layer 01",
+      "Layer 02",
+    ]);
+  });
+
   it("writes a buffer that ag-psd can read back with layer names", () => {
     const buffer = compositionToPsdBuffer(composition);
     expect(buffer.byteLength).toBeGreaterThan(100);

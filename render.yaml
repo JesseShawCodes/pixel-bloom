@@ -1,0 +1,21 @@
+
+services:
+  # Existing production backend
+  - type: web
+    name: generative-art-app
+    runtime: docker
+    branch: master
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: commit
+
+  # Persistent shared backend for Netlify Deploy Previews
+  - type: web
+    name: generative-art-app-staging
+    runtime: docker
+    branch: master
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: commit
