@@ -1,6 +1,10 @@
 import { writePsd } from "ag-psd";
 import type { Layer, Psd } from "ag-psd";
+
+/** ag-psd `ColorMode.RGB` — numeric to avoid ambient const-enum + isolatedModules. */
+const PSD_COLOR_MODE_RGB = 3;
 import type { ArtElement, ArtLayer, GeneratedComposition } from "@/types/art";
+import { assertPsdExportBudget } from "@/lib/psdExportBudget";
 import { renderArt } from "@/lib/renderArt";
 
 export interface CompositionToPsdOptions {
@@ -12,6 +16,11 @@ export interface CompositionToPsdOptions {
   includeHiddenLayers?: boolean;
   /** When true (default), keep generator layer names; otherwise Layer 01… */
   includeLayerNames?: boolean;
+  /**
+   * When true (default), refuse exports that would allocate more than the
+   * hard raster memory budget (see `psdExportBudget`).
+   */
+  enforceMemoryBudget?: boolean;
 }
 
 function createCanvas(width: number, height: number): HTMLCanvasElement {
@@ -70,9 +79,31 @@ function layersForExport(
   return composition.layers.filter((layer) => layer.visible !== false);
 }
 
+/** How many PSD layers `compositionToPsdDocument` will emit for these options. */
+export function countPsdDocumentLayers(
+  composition: GeneratedComposition,
+  options: Pick<
+    CompositionToPsdOptions,
+    "backgroundColor" | "includeBackgroundLayer" | "includeHiddenLayers"
+  > = {},
+): number {
+  const {
+    backgroundColor = composition.backgroundColor,
+    includeBackgroundLayer = true,
+    includeHiddenLayers = false,
+  } = options;
+
+  const artCount = layersForExport(composition, includeHiddenLayers).length;
+  const withBackground =
+    includeBackgroundLayer && backgroundColor !== null ? 1 : 0;
+  const total = artCount + withBackground;
+  return total > 0 ? total : 1; // matches Empty placeholder layer
+}
+
 /**
  * Build an ag-psd document from a GeneratedComposition.
  * Children are ordered bottom → top (Background first, then art groups).
+ * Document metadata targets Procreate-friendly RGB 8-bit PSD.
  */
 export function compositionToPsdDocument(
   composition: GeneratedComposition,
@@ -83,11 +114,24 @@ export function compositionToPsdDocument(
     includeBackgroundLayer = true,
     includeHiddenLayers = false,
     includeLayerNames = true,
+    enforceMemoryBudget = true,
   } = options;
 
   const { width, height } = composition;
   if (width <= 0 || height <= 0) {
     throw new Error("Composition dimensions must be positive for PSD export");
+  }
+
+  if (enforceMemoryBudget) {
+    assertPsdExportBudget(
+      width,
+      height,
+      countPsdDocumentLayers(composition, {
+        backgroundColor,
+        includeBackgroundLayer,
+        includeHiddenLayers,
+      }),
+    );
   }
 
   const children: Layer[] = [];
@@ -107,6 +151,9 @@ export function compositionToPsdDocument(
         ? layer.name
         : `Layer ${String(artLayerIndex).padStart(2, "0")}`,
       hidden: layer.visible === false,
+      // Normal blend + baked pixel alpha keeps transforms/edits simple in
+      // Procreate Pocket without relying on unsupported blend modes.
+      blendMode: "normal",
       canvas: renderArtLayerCanvas(layer, width, height),
     });
   }
@@ -118,7 +165,15 @@ export function compositionToPsdDocument(
     });
   }
 
-  return { width, height, children };
+  return {
+    width,
+    height,
+    // Procreate Pocket expects a standard RGB 8-bpc document.
+    colorMode: PSD_COLOR_MODE_RGB,
+    bitsPerChannel: 8,
+    channels: 3,
+    children,
+  };
 }
 
 /** Encode a composition as a PSD ArrayBuffer (browser-safe). */
