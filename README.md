@@ -88,7 +88,8 @@ pick only from that palette; omit it for unconstrained random colors.
 
 The home page is a creative studio: live (debounced) parameter controls, seed
 lock/reuse, preset and custom palettes, regenerate without a page refresh, and
-PNG/SVG export.
+PNG, SVG, and layered PSD export (for Procreate Pocket — see
+[`docs/procreate-psd-export.md`](docs/procreate-psd-export.md)).
 
 ### Generation engines
 

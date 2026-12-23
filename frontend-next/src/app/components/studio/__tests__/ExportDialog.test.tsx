@@ -60,6 +60,7 @@ describe("ExportDialog", () => {
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.getByText(/Group by/i)).toBeInTheDocument();
     expect(screen.getByText("Circles")).toBeInTheDocument();
+    expect(screen.getByText(/Gallery → Import/i)).toBeInTheDocument();
   });
 
   it("disables background-as-layer when preserving transparency", () => {

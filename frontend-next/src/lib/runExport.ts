@@ -84,6 +84,8 @@ export async function runExport(params: RunExportParams): Promise<void> {
   const includeBackgroundLayer =
     settings.includeBackgroundAsSeparateLayer && backgroundColor !== null;
 
+  // Pass studio width/height so export matches the dialog summary even if the
+  // composition object still has generation-time dimensions.
   const blob = compositionToPsdBlob(
     {
       ...composition,
@@ -96,6 +98,7 @@ export async function runExport(params: RunExportParams): Promise<void> {
       includeBackgroundLayer,
       includeHiddenLayers: settings.exportHiddenLayers,
       includeLayerNames: settings.includeLayerNames,
+      enforceMemoryBudget: true,
     },
   );
   await downloadBlob(blob, filename);

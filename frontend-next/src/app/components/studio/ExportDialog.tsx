@@ -11,6 +11,10 @@ import {
   type ExportFormat,
   type ExportSettings,
 } from "@/lib/exportSettings";
+import {
+  evaluatePsdExportBudget,
+  formatByteSize,
+} from "@/lib/psdExportBudget";
 import { runExport } from "@/lib/runExport";
 import type {
   Algorithm,
@@ -137,11 +141,13 @@ export default function ExportDialog({
 
   const isPsd = settings.format === "psd";
   const layerCount = countExportLayers(composition, settings, backgroundColor);
+  const psdBudget = evaluatePsdExportBudget(width, height, layerCount);
   const canExportPsd = Boolean(composition && composition.layers.length > 0);
   const exportDisabled =
     exporting ||
     (settings.format !== "psd" && artData.length === 0) ||
-    (isPsd && !canExportPsd);
+    (isPsd && !canExportPsd) ||
+    (isPsd && !psdBudget.allowed);
 
   const exportLabel = exporting
     ? `Exporting ${formatLabel(settings.format)}…`
@@ -350,6 +356,32 @@ export default function ExportDialog({
             </dd>
           </div>
         </dl>
+
+        {isPsd ? (
+          <p className="text-xs leading-relaxed text-neutral-600 dark:text-night-text">
+            Procreate Pocket: use{" "}
+            <span className="font-medium text-[#363636] dark:text-night-strong">
+              Gallery → Import
+            </span>{" "}
+            so layers stay editable. Inserting a PSD into an open canvas flattens
+            it.
+          </p>
+        ) : null}
+
+        {isPsd && psdBudget.warn ? (
+          <p
+            role="status"
+            className={`text-sm ${
+              psdBudget.allowed
+                ? "text-neutral-700 dark:text-night-text"
+                : "text-bloom dark:text-bloom-pink"
+            }`}
+          >
+            {psdBudget.allowed
+              ? `Large PSD (~${formatByteSize(psdBudget.estimatedBytes)} of layer canvases). Export may use a lot of memory on this device.`
+              : `PSD export is too large (~${formatByteSize(psdBudget.estimatedBytes)}). Reduce canvas size or layer count, or export PNG/SVG.`}
+          </p>
+        ) : null}
 
         {error && (
           <p role="alert" className="text-sm text-bloom dark:text-bloom-pink">
